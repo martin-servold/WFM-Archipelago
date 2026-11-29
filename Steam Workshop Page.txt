@@ -1,8 +1,10 @@
 [h1]Wildfrost Archipelago[/h1]
-Current Version 0.4.1
+Current Version 0.5.0
 Connects Wildfrost to an [url=https://archipelago.gg]Archipelago[/url] multiworld randomizer. Your unlocks (cards, companions, charms, pets, tribes, storm bells and the miner's events) are shuffled into a multiworld with other games. Winning battles, beating bosses and completing challenges sends items to other players, and theirs send items to you.
 
 Your normal save is never touched: each seed plays on a save profile of its own.
+
+New in 0.5.0: content from other Wildfrost mods (cards, charms, pets, battles, challenges, storm bells and tribes) can join your seed. See [b]Other mods[/b] below.
 
 [h2]AI Disclosure[/h2]
 [h1]AI was used to create this mod.[/h1]
@@ -28,7 +30,7 @@ Or you can grab it from the public Github repository.
 Double-click [b]wildfrost.apworld[/b] to install it with the Archipelago Launcher, or copy it into Archipelago's [b]custom_worlds[/b] folder.
 
 [h2]2. Make your options file[/h2]
-In the Archipelago Launcher, run [b]Generate Template Options[/b]. Edit [b]Wildfrost.yaml[/b] from the Templates folder (set your slot name and options) and put it in Archipelago's [b]Players[/b] folder along with the other players' files.
+Restart the Archipelago Launcher after installing the apworld, open [b]Options Creator[/b], pick Wildfrost, set your slot name and options, and use [b]Export Options[/b] to save the file into Archipelago's [b]Players[/b] folder along with the other players' files.
 
 [h2]3. Generate and host[/h2]
 Run [b]Generate[/b] from the Launcher. The website can't generate seeds with custom worlds, so generate on your computer, then either upload the resulting zip from the output folder at [url=https://archipelago.gg/uploads]archipelago.gg/uploads[/url] to host a room, or host it yourself with the Launcher's [b]Host[/b].
@@ -36,21 +38,24 @@ Run [b]Generate[/b] from the Launcher. The website can't generate seeds with cus
 [h2]4. Connect[/h2]
 Press [b]Play[/b] on Wildfrost's main menu. A popup asks for:
 [list]
-[*][b]Server:[/b] your room's address, for example archipelago.gg:38281 (replace <port> with the port shown on your room page)
+[*][b]Server:[/b] your room's address, for example archipelago.gg:38281 (use the port shown on your room page)
 [*][b]Slot name:[/b] the name from your options file
 [*][b]Password:[/b] only if the room has one
 [/list]
 The mod remembers these. The popup opens on every Play: [b]Continue[/b] carries on with the seed you're connected to, and changing the settings and pressing [b]Connect[/b] moves to another room. [b]Play without Archipelago[/b] plays your normal save instead.
 
 [h2]Options[/h2]
+Your starting tribe is picked at random from the seed's tribes; the others are items.
 [list]
-[*][b]Starting Tribe:[/b] Snowdwellers, Shademancers, Clunkmasters or random. The other two are items.
 [*][b]Progression Direction:[/b] Forward (the default): Each of the 11 Progressive Storm Bells raises the storm point limit by 2, and the last unlocks Overcrank. Reverse: runs start Overcranked, each bell lowers the bells a run must start with, and the goal is the True Final Boss, which only comes on a run with no bells.
 [*][b]Goal:[/b] Final Boss, True Final Boss (the default) or Overcranked True Final Boss
-[*][b]Goal Clans Required:[/b] How many clans (1 to 3) need that win, each with a run of its own. The default is one.
+[*][b]Goal Clans Required:[/b] How many clans need that win, each with a run of its own. The default is one; tribes from other mods count too.
 [*][b]Extra Storm Bells:[/b] Spare Progressive Storm Bells, so the ones you need turn up sooner
 [*][b]Force Storm Bells Up To[/b] (10 by default): Runs must start with as many storm points as you've unlocked, up to this number, as far as the tribe's packs carry it. 22 also forces Overcrank; 0 turns it off.
 [*][b]Trap Percentage:[/b] How much filler is traps instead of Bling and boons
+[*][b]Mod Content:[/b] Other mods whose content joins the seed, by their extension's name (see [b]Other mods[/b])
+[*][b]Tribes:[/b] All, Vanilla Only or Modded Only (needs a mod that adds tribes)
+[*][b]Modded Clans:[/b] All, Half or a Quarter of each mod's tribes, picked at random, for mods with many tribes
 [*][b]Game Speed Up:[/b] Lets F6 speed the game up (1.5x or 2x)
 [*][b]Leader Reroll:[/b] A button (or R) on the leader select screen rerolls the leaders, as often as you like
 [*][b]New Challenges:[/b] Adds extra challenges on top of the base game challenges to improve diversity of game play (IE. use Storm-Bear Spirit).
@@ -62,10 +67,16 @@ The mod remembers these. The popup opens on every Play: [b]Continue[/b] carries 
 
 [h2]In game[/h2]
 [list]
-[*]Nothing is unlocked at the start except one tribe and one random pet. Cards arrive in packs of 3, and until you have a card of some kind, its map nodes give Bling (hover a node to see).
+[*]Nothing is unlocked at the start except one tribe and one random pet. Cards arrive in packs of 2 or 3, and until you have a card of some kind, its map nodes give Bling (hover a node to see).
 [*]Battles whose check you haven't sent yet with this run's tribe have an orange dot on the map.
 [*]The town's challenge stones show which challenges have sent their check.
 [*][b]F7[/b] shows or hides the log, [b]F9[/b] reconnects, and [b]Enter[/b] opens chat (! commands go to the server). With Game Speed Up on, [b]F6[/b] changes the speed.
 [*][b]H[/b] opens a panel with your hints, the checks in logic now and what each pack holds ([b]Tab[/b] switches, [b]PgUp[/b]/[b]PgDn[/b] pages).
+[*]Filler is Bling, boons (Snow, Ink, Spice, Shell and more on your side) and traps (the same against you, plus the Wave Bell Trap, which brings the next enemy wave a turn sooner).
 [*]Daily Voyages are switched off while playing a seed.
 [/list]
+
+[h2]Other mods[/h2]
+Another Wildfrost mod's content joins a seed through its [b]extension file[/b], <Mod>.wildfrost.json. Some are built into wildfrost.apworld (Companion Start is); for others, get the file from the mod's author or make it yourself in game: press [b]Enter[/b] on the main menu and type [b]/generate[/b]. Put the file in Archipelago's [b]custom_worlds[/b] folder next to wildfrost.apworld, restart the Launcher, and add the mod under [b]Mod Content[/b]. Keep the mod enabled in game: when you press Play, the mod warns if the seed's content is missing.
+
+Test a modded seed on your own before bringing it to a shared multiworld. The full guide, for players and mod authors: [url=https://github.com/martin-servold/WFM-Archipelago/blob/main/EXTENSIONS.md]EXTENSIONS.md[/url]

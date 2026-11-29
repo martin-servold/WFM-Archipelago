@@ -46,7 +46,7 @@ $sourceDest = Join-Path $ModRoot "Source"
 # call, 2026-11-25).
 $excludedDirectories = @("bin", "obj", ".vs", ".git", "dist", "data", "Ionium Index")
 # Development notes that aren't part of the source (the user's call, 2026-11-02).
-$excludedFiles = @("CLAUDE.md", "Steam Workshop Page.txt")
+$excludedFiles = @("CLAUDE.md", "Steam Workshop Page.txt", "Wiki Page.txt")
 if (Test-Path $sourceDest) {
     Remove-Item $sourceDest -Recurse -Force
 }

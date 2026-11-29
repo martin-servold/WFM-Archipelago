@@ -189,8 +189,7 @@ class Tribes(Choice):
     """
     Which tribes the seed has. All: the vanilla three and those of your Mod Content. Vanilla Only: Snowdwellers,
     Shademancers and Clunkmasters (Mod Content still adds its cards, battles and challenges). Modded Only: only
-    your Mod Content's tribes; the vanilla ones stay locked, their checks are left out, and Starting Tribe picks
-    one of the modded ones if it names a vanilla tribe. Needs a mod with tribes.
+    your Mod Content's tribes; the vanilla ones stay locked and their checks are left out. Needs a mod with tribes.
     """
 
     display_name = "Tribes"
