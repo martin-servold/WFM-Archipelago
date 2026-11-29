@@ -35,7 +35,7 @@ Locations include each distinct battle node for each clan you can play as, as we
 - 0.5.0: with 5 or more tribes in a seed (from other mods), regular battles stop being checks and only the bosses stay, so progression isn't lost among hundreds of battles.
 
 === Mod Support ===
-Since 0.5.0, content from other Wildfrost mods can join a seed: their cards, charms, pets, battles, challenges, storm bells and tribes. Each mod needs an '''extension file''' (<Mod>.wildfrost.json) next to the apworld on the computer that generates, and the mod enabled in game. Some are built into the apworld (Companion Start); others come from the mod's author, or can be made in game with the /generate command. See [https://github.com/martin-servold/WFM-Archipelago/blob/main/EXTENSIONS.md EXTENSIONS.md] for players and mod authors.
+Since 0.5.0, content from other Wildfrost mods can join a seed: their cards, charms, pets, battles, challenges, storm bells and tribes. Each mod needs an '''extension file''' (<Mod>.wildfrost.json) next to the apworld on the computer that generates, and the mod enabled in game. Some are built into the apworld (Companion Start); others come from the mod's author, or can be made in game with the /generate command. See [https://github.com/martin-servold/WFM-Archipelago/blob/main/EXTENSIONS.md EXTENSIONS.md] for a detailed guide.
 
 Test a modded seed on your own before bringing it to a shared multiworld.
 

@@ -42,9 +42,9 @@ These are extension files shared by the creators of their mods. Some are built i
 `wildfrost.apworld`, so there's nothing to copy: just add the mod under **Mod Content** in your Archipelago YAML
 (options) file ([Load it](#load-it)).
 
-| Mod | Extension file link | Built in |
-|---|---|---|
-| Companion Start | --- | Yes |
+| Mod | Workshop | Extension file link | Built in |
+|---|---|---|---|
+| Companion Start | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3776054745) | --- | Yes |
 
 ### _______________________________________________________
 ## What you need
