@@ -1343,15 +1343,20 @@ namespace WildfrostArchipelago
             return null;
         }
 
+        // The latest prompt: an earlier one's timer doesn't hide a newer one (the user's screencast, 2026-11-29:
+        // clicking the Daily Voyage again showed the prompt anew, and the first click's timer hid it early).
+        private static int promptSerial;
+
         /// <summary>The game's prompt box for a few seconds (run it as a coroutine), and the overlay.</summary>
-        public static IEnumerator ShowPrompt(string text)
+        public static IEnumerator ShowPrompt(string text, float seconds = 5f)
         {
+            int mine = ++promptSerial;
             ArchipelagoMod.Client?.Log(text);
             // 7 wide: at 5 the longer trap and boon texts were cut off after three lines.
             PromptSystem.Create(Prompt.Anchor.Mid, 0f, 0f, 7f, Prompt.Emote.Type.Explain, Prompt.Emote.Position.Above);
             PromptSystem.SetTextAction(() => text);
-            yield return new UnityEngine.WaitForSeconds(5f);
-            PromptSystem.Hide();
+            yield return new UnityEngine.WaitForSecondsRealtime(seconds);  // real time: Game Speed Up cut it short (the user, 2026-11-29)
+            if (mine == promptSerial) PromptSystem.Hide();
         }
 
         // Picking a leader calls Continue, which opens the pet picker: block there, before anything

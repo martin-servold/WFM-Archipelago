@@ -55,7 +55,8 @@ Archipelago** plays your normal save instead.
 
 ## Options
 
-- **Starting Tribe:** Snowdwellers, Shademancers, Clunkmasters or random. The other two are items.
+Your starting tribe is picked at random from the seed's tribes (Mod Content's included). The others are items.
+
 - **Progression Direction:** Forward (the default): each Progressive Storm Bell raises the storm point limit by 2.
   Reverse: runs start Overcranked, each bell lowers the bells a run must start with, and the goal is the True Final
   Boss, which only comes on a run with no bells.

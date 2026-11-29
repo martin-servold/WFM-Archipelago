@@ -2,7 +2,7 @@
 
 Other Wildfrost mods' content can join [Archipelago](https://archipelago.gg) seeds through an **extension file**,
 `<Mod>.wildfrost.json`. It tells the Archipelago world what a mod adds. The other mod needs no changes (most of the time):
-the Archipelago mod writes the file in game, from what the mod has loaded.
+the Archipelago mod writes the extension file from a command in game, building the file from what the mod has loaded.
 
 This guide has two parts:
 
@@ -11,34 +11,46 @@ This guide has two parts:
 - **[Part 2: For mod authors](#part-2-for-mod-authors)** has the details: what to fill in by hand, the file format,
   the rule language and how IDs work.
 
-With an extension file, a seed that picks the mod gets:
+With an extension file, a seed that uses a mod gets:
 
 | From the mod | In the seed |
 |---|---|
-| Companions, items and charms in the reward pools | Items: its cards come in packs of about 3, and each charm is an item of its own |
+| Companions, items and charms in the reward pools | Items: its cards come in packs of ~3, and each charm is its own item |
 | Pets | Items, locked until found |
-| Tribes | Items. Each tribe gets a check for every battle and boss (only the bosses in a seed with 5 or more tribes), and a win with it counts toward the goal |
+| Tribes | Items. Each tribe gets a check for every battle and boss (nomal fights dropped in large clan pools, if possible) |
 | Battles in the map's battle pools | Checks, one for (each tribe * each battle) |
 | Challenges | Checks |
 | Storm bells | Count toward the storm points a seed can reach; its challenges can require them |
 | Removed vanilla content | Left out of the seed |
 
+## Disclaimers
+I cannot guarantee that any particular mod is actually beatable with the vanilla game logic, it does the best it can, but if a mod makes the game harder than vanilla there might be checks that the logic assumes you can get to, but due to the increased difficulty they no longer can. 
+
+Mod authors can push updates through the Steam Workshop at any time, and an update can change or remove content an
+existing seed depends on. If you know a mod has updated, re-test seed generation. 
+
+If a mod you're using pushes an update in the
+middle of an async/sync, you may have to release yourself (`!release`) or have the host send the affected items.
+
 # Part 1: Using a mod's content
 
 ## Extensions already built
 
-Check here first. These are extension files shared by the creators of their mods. Some are built into
+### **Check here first.**
+
+These are extension files shared by the creators of their mods. Some are built into
 `wildfrost.apworld`, so there's nothing to copy: just add the mod under **Mod Content** in your Archipelago YAML
 (options) file ([Load it](#load-it)).
 
-| Mod | Extension file | Built in |
+| Mod | Extension file link | Built in |
 |---|---|---|
-| Companion Start | Inside `wildfrost.apworld` (1.0.1) | Yes |
+| Companion Start | --- | Yes |
 
+### _______________________________________________________
 ## What you need
 
-- Wildfrost with the Archipelago mod and the mod you want
-- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or newer, with `wildfrost.apworld`
+- Wildfrost with the [Archipelago mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900) and the mod you want
+- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or newer, with [wildfrost.apworld](https://github.com/martin-servold/WFM-Archipelago/releases/latest)
 
 ## Make the file
 
@@ -47,39 +59,49 @@ Skip this if the mod's file is in the list above, or its author ships one.
 1. Enable the Archipelago mod and the mod you want (with any mods it depends on), then **close the game and start it
    again**. A mod enabled from the Mods screen in a running game sometimes doesn't finish loading, so it's best to
    have both loaded when the game starts.
-2. On the main menu, press **Enter** to open the Archipelago log's text line (top left overlay element), and type `/generate` on its own. It
-   lists the loaded mods with their GUIDs.
-3. Type `/generate <the mod's GUID>`, for example `/generate yourname.wildfrost.mymod`.
+2. On the main menu, press **Enter** to open the Archipelago mod's log input (top left overlay element), and type `/generate`. It
+   will list the loaded mods with their workshop GUIDs.
+3. Type `/generate <the mod's GUID>`, for example `/generate yourname.wildfrost.mymod`, or `/generate <GUID> "folder=..."`
 
-The log shows a summary and some notes. The file is written to the game's save folder (the folder with `Player.log`
-in it), in `Archipelago/Extensions/`:
+The log will show a summary and some notes of anything that wasn't able to be included or errors. The default export location is the game's save folder, in a subfolder `Archipelago/Extensions/`:
 
 - Windows: `%USERPROFILE%\AppData\LocalLow\Deadpan Games\Wildfrost\Archipelago\Extensions`
 - Linux (Proton): `~/.local/share/Steam/steamapps/compatdata/1811990/pfx/drive_c/users/steamuser/AppData/LocalLow/Deadpan Games/Wildfrost/Archipelago/Extensions`
 
-That's neither Archipelago's own folder nor the Archipelago mod's folder (a Workshop update replaces the mod's folder,
-which would delete the file). Nothing reads the file in this default export location: you'll have to copy it to
-Archipelago as described below.
+Nothing reads the file in this default export location: you'll have to copy it to Archipelago as described in [Load it](#load-it).
 
-A file made this way works as it is. If the mod defines challenges, they're checks that only hold filler (Bling,
-boons, traps) until the mod's author writes what each one needs ([Part 2](#2-fill-in-what-the-game-cant-know)), so
-they can't make a seed unwinnable.
+A file made this way works as it is. If the mod has wildfrost native challenges, by default they're checks that only hold filler (Bling,
+boons, traps) because the mod's author should be writing the AP logic for each ([Part 2](#2-fill-in-what-the-game-cant-know)), this is to prevent unwinnable seeds.
 
 ## Load it
 
-1. Copy the file into Archipelago's folder, next to `wildfrost.apworld`.
-2. Restart the Archipelago Launcher, and anything opened from it (Universal Tracker included). Archipelago reads these
-   files when it starts.
-3. In the Launcher's **Options Creator**, pick Wildfrost and add the mod's name under **Mod Content**, then
-   **Export Options** into Archipelago's `Players` folder. The name is the extension (JSON) file's prefix (without
-   `.wildfrost.json`). With a mod that adds tribes, the **Tribes** option can run only its tribes (Modded Only) or
-   only the vanilla ones (Vanilla Only), and **Modded Clans** can keep half or a quarter of each mod's tribes, picked
-   at random, for mods with many.
-4. Make sure the mod is still enabled in the game, and play. You'll get a warning if it's disabled when you connect.
+1. Copy the file into Archipelago's folder, next to where `wildfrost.apworld` is installed. (Most of the time the `custom_worlds` folder)
 
-Who needs the extension file in their Archipelago folder: the computer that generates the seed, and anyone tracking it
-with Universal Tracker (both should have the same file). If you're doing neither (you use the in-game tracker), you
-don't need to install it. Other players in a seed do not need the apworld or the extension file. 
+
+2. Restart the Archipelago Launcher, and anything opened from it (Universal Tracker included). Archipelago caches apworld files when it launches.
+
+
+3. In the Launcher's **Options Creator**, pick Wildfrost
+
+   - Add the mod's name under **Mod Content** the name is the extension (JSON) file's prefix (without
+   `.wildfrost.json`). 
+
+   - With a mod that adds tribes, the **Tribes** option gives you the option to run:
+      * All Clans
+      * Modded Clans Only 
+      * Vanilla Clans Only (with modded cards/charms)
+
+   - **Modded Clans** gives you the option to keep: all, half or a quarter of each mod's tribes, picked at random
+   
+   For use with mods that added lots of clans, so your seed can be adjusted. 
+
+   - **Export Options** into Archipelago's `Players` folder.
+
+4. Generate and host your seed and connect to it in game.
+5. Make sure the mod is still enabled in the game, and play. You'll get a warning if it's disabled or if any content changed in it when you connect.
+
+### Who needs the extension file in their Archipelago folder:
+   - The computer that generates the seed, and anyone tracking it with Universal Tracker (both should have the same file). If you're doing neither (you use the in-game tracker), you don't need to install it. Other players in a seed do not need the apworld or the extension file. 
 
 **Built-in files.** A file built into `wildfrost.apworld` needs no downloading or copying. A loose file of the same mod
 is used instead only when its version is higher, so a mod author can distribute a fixed file before the next apworld
@@ -89,21 +111,19 @@ release.
 
 **Before you bring modded content into a shared or public multiworld, test it yourself:** generate a seed locally
 with your YAML, host it, and connect to it from the game with the mods enabled. Check that it generates, that the
-game shows no warnings about missing content when you press Play, and play a little.
-
-Mod authors can push updates through the Steam Workshop at any time, and an update can change or remove content an
-existing seed depends on. If you know a mod has updated, test again. If a mod you're using pushes an update in the
-middle of an async, you may have to release yourself (`!release`) or have the host send the affected items.
+game shows no warnings about missing content when you press Play, and play a little to make sure nothing is broken.
 
 ## If something's wrong
 
-- **Generating fails:** the error names the file and what's wrong with it (a missing file, a field it doesn't
-  understand, a mod picked under Mod Content whose file isn't installed).
+- **Generating fails:** the error names the file and what's wrong with it 
+   * A missing file
+   * A field it doesn't understand
+   * A mod picked under Mod Content whose extension file cannot be found
+   * Invalid options (item vs check mismatch)
 - **In game:** when you press Play, the Archipelago mod checks that the seed's mods are loaded and that everything the
-  seed names exists in the game. If something's missing, it shows a toast and lists the details in its log. A seed
-  whose only tribes come from a mod that's turned off says so at the town gate.
-- **Universal Tracker refuses the seed:** it needs the exact version of the file the seed was generated with. If a
-  different version is installed, the error names both versions.
+  seed names exists in the game. If something's missing, it shows a toast and lists the details in its log.
+- **Universal Tracker refuses the seed:** it needs the exact version of the extension file the seed was generated with. If a
+  different version is installed, the error names both the expected and found versions.
 
 # Part 2: For mod authors
 
@@ -112,7 +132,7 @@ making options files, generating and hosting.
 
 You're not required to change your mod's code (though adding challenges for your content makes for better seeds,
 see [Adding a challenge](#2-fill-in-what-the-game-cant-know)). You ship `<YourMod>.wildfrost.json`: `/generate`
-writes most of it, and you fill in a few things by hand, like what your challenges need.
+writes most of it, and you fill in a few things by hand, like what your challenges need, and renaming your clans from their internal names.
 
 ## 1. Generate the file
 
@@ -127,70 +147,73 @@ Generate it as in [Make the file](#make-the-file), with these options:
   prefixes your item names, so you may want a shorter one: `name=MyMod` (in "double quotes" if it has spaces:
   `"name=My Mod"`). A rerun keeps the name the file already has.
 
-  Names can't contain special characters, since the name is also the file's name: only A-Z, a-z, 0-9, spaces, `_`,
-  `.` and `-`. Anything else is dropped from the default name ("VFX/SFX Tools" becomes "VFXSFX Tools"). If nothing is
-  left (a title in another language or character set, for example), the last part of your GUID is used, and if that's empty too,
-  `/generate` asks you for a `name=`.
+  Names can't contain special characters, since the name has to be a valid file name: 
+     * Only A-Z, a-z, 0-9, spaces, `_`,
+  `.` and `-`. Anything else is dropped ("VFX/SFX Tools" becomes "VFXSFX Tools").
 - **`folder=`:** writes the file somewhere else, with a full path, in "double quotes" if it has spaces:
-  `"folder=C:\Users\me\Documents\My Mod"`. A rerun looks for your existing file in that same folder, so give the same
-  `folder=` each time.
-- **`salt=`:** only for an ID clash ([ID blocks](#id-blocks)).
+  `"folder=C:\Users\me\Documents\My Mod"`. 
+     * A rerun looks for your existing file in that same folder, so give the same
+  `folder=` each time, so you can keep any manual edits you've made.
+- **`salt=`:** only for an ID clash ([ID blocks](#id-blocks)), can be ignored most of the time.
 
-Your mod's IDs come from a hash of its GUID ([ID blocks](#id-blocks)), so there's nothing to claim or register first.
+Your mod's item IDs come from a hash of its GUID ([ID blocks](#id-blocks)). Please do not edit them manually as the IDs need to remain stable and within your allotted range of IDs. 
 
 Read the notes in the in game overlay log: they say what was skipped and what needs your attention.
 
-Your content is told apart by its name: the modding API names everything after your mod's GUID
-(`<GUID>.<name>`). The one exception is `removes` (base-game content your mod takes
-out), which can't be traced to a specific mod if multiple are enabled: generate with only your mod enabled if it removes
-anything, or check that list.
+Your content is told apart by its internal name (`<GUID>.<name>`). The one exception is `removes` (base-game content your mod takes
+out), which can't be traced to a specific mod if multiple are enabled.
+
+Generate with only your mod enabled if it removes
+anything, and/or check that list after exporting.
 
 ## 2. Fill in what the game can't know
 
 Open the file and go through these.
 
-**Challenges.** Each challenge your mod adds starts with `"region": "Area 1"`, no `rule` and `"excluded": true`: it's
-a check that only ever holds filler, so a plain export can't make a seed unwinnable. Give each one what it really
-needs (see [Rules](#rules)) and **remove `"excluded"`**, so it can hold real items:
+**Challenges.** Each challenge your mod adds (`ChallengeData`) starts with `"region": "Area 1"`, no `rule` and `"excluded": true`
+
+This default means it's an Archipelago check that only ever holds filler, so a plain export can't make a seed unwinnable. Give each one what it really
+needs (see [Rules](#rules)) and when you do, **remove the `"excluded"` flag** so it can hold real items:
 
 ```json
 {"key": "challenge:dev.wildfrost.MyMod.Trolls", "name": "Challenge - Kill 5 Trolls", "id": 106003,
  "text": "Kill 5 Trolls", "region": "Area 2", "rule": ["any_card", "trolls"]}
 ```
 
-Keep `"excluded": true` on a challenge that's too luck-based to hold anything but filler. A challenge with no `rule`
-and no `"excluded"` is in logic from the very start. `/generate`'s notes list the challenges still filler only.
+Keep `"excluded": true` on a challenge that's too luck-based to hold anything but filler. 
+
+A challenge with no `rule` or `region` set is in logic from the very start of the run.
 
 **Adding a challenge.** A check needs a real challenge in your mod: a `ChallengeData`, made with the modding API's
-`ChallengeDataBuilder`. The game reports when it's completed, and that sends the check. Its listener decides what
-counts:
+`ChallengeDataBuilder`. The game reports when it's completed, and that sends the check. The listener you build for it decides what
+counts towards the progression of the challenge.
 
-- **Across runs:** a game stat adds up over every run until it reaches the goal ("apply 100 Spice", "kill 50
+Some examples:
+
+- **Tally across runs:** a game stat adds up over every run until it reaches the goal (EG: "apply 100 Spice", "kill 50
   enemies"). Most base-game challenges work this way.
 - **At the end of a run:** one run's stats are checked when it ends.
-- **Custom:** your mod's own code decides (the base game's "win without charms" and "beat a boss without Snow" are
-  this kind).
+- **Custom:** your mod's own code decides (EG: the base game's "win without charms" and "beat a boss without Snow").
 
-Under Archipelago, its `requires` list (the challenges that must be completed before it unlocks) is ignored, so every
-challenge is open from the start, and its in-game reward isn't given: the check is the reward.
+Under Archipelago, the challenge's `requires` list (the challenges that must be completed before it unlocks) is ignored, so every
+challenge is open from the start, and its in-game reward isn't given: the archipelago check is the reward.
 
-Then run `/generate` again. It finds the new challenge, adds its row with an ID (filler only, as above), and keeps
+After you've added challenges to your mod, use `/generate` again. It finds the new challenge, adds its row with an ID (filler only, as above), and keeps
 everything already in the file. Write its `rule` and `region`, and remove its `"excluded"`. Don't write challenge rows or IDs yourself: a row with no
 `ChallengeData` behind it can never be completed, and IDs come only from `/generate` (see [ID blocks](#id-blocks)).
 
-**Tribe names.** A tribe is named from its ClassData ("TerrariaAliens" becomes "Terraria Aliens"). Rename it in its
-`ap_items.Tribe` row if you like. Its battle checks and packs are named after it, so they follow the new name.
+**Tribe names.** A tribe is named from its ClassData (`CompStartBasicFriendly` becomes `MyMod` + `Comp Start Basic Friendly` + `Companion Pack 1`). Rename it in its `ap_items.Tribe` row if you want the user visible tribe name to be different. Its battle checks and packs are named after it, so they follow the new tribe item name.
 
 **Themed packs (optional).** Packs are dealt at random each seed. To make one pack always hold the same cards, list them
 in it:
 
 ```json
 {"key": "pack:Basic:Companion:MyMod-1", "id": 106000, "name": "MyMod Troll Pack",
- "cards": ["card:Troll", "card:TrollKing", "card:TrollShaman"]}
+ "cards": ["card:dev.wildfrost.MyMod.Troll", "card:dev.wildfrost.MyMod.TrollKing", "card:dev.wildfrost.MyMod.TrollShaman"]}
 ```
 
 **Groups (optional).** `/generate` adds your cards to some of the base game's card groups (see
-[The base game's groups](#the-base-games-groups)). You can add cards to groups, or make groups of your own for your
+[The base game's groups](#the-base-games-groups)). You can also add cards to groups, or make groups of your own for your
 challenges' rules.
 
 ## 3. Test it
@@ -214,10 +237,13 @@ and don't need to download or copy anything besides the apworld. To get yours bu
 2. Test it ([Test it](#3-test-it)): generate seeds with the Tribes option on All and on Modded Only if you add tribes,
    and playtest some seeds.
 3. Open an issue on the [Wildfrost Archipelago GitHub](https://github.com/martin-servold/WFM-Archipelago/issues) with
-   your mod's name, its GUID, a link to it (the Workshop page), the extension file attached, and what you tested.
+   your mod's name, its GUID, a link to the Workshop page, the extension file attached (or a link), and what you tested.
+4. To verify your identity, add me on steam and send me a message about your extension file built-in request. (you can find my profile on the [Archipelago Workshop Page](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900))
 
-Only a mod's own author can ask for its file to be built in: an enthusiast's file for someone else's mod needs that
-author's permission, given in the issue.
+**Only a mod's actual author can ask for its file to be built in: an enthusiast's file for someone else's mod requires that
+author's permission.**
+
+If your mod is in active development and changing frequently, it's probably better to run it as an external file until your mod update frequency is not as high.
 
 The maintainer checks it loads and generates, then adds it to the next apworld release and to
 [Extensions already built](#extensions-already-built).
@@ -232,46 +258,44 @@ Restart the game with the new version of your mod and run `/generate <your mod's
 existing file in the Extensions folder (or the `folder=` you give) by its GUID and updates it, keeping its name and IDs.
 
 - Everything that already has an ID keeps it, and new content gets the next free ID in your mod's block. Never edit IDs by
-  hand, and never reuse one: seeds already played depend on them.
-- What you wrote by hand stays: challenge rules, regions, names, `excluded` and `true_final`, tribe names, battle
-  names you changed, themed packs (their cards and names) and groups. A themed pack's cards don't count toward the
-  plain packs, and a themed pack with none of its cards left becomes a plain one again.
-- Content your mod no longer has is listed in a note, and its IDs go into `retired` in the file, so they're never
+  hand, and never reuse one: seeds already played depend on them remaining static.
+- What you wrote by hand stays: challenge rules, regions, names, `excluded`, `true_final`, tribe names, themed packs (their cards and names) and groups. 
+    * A themed pack's cards are excluded from the plain packs count (not in the seed twice), if a themed pack has lost all of its cards it becomes a plain one again.
+- Content your mod no longer has is listed in a note after you run `/generate`, and its IDs are marked as `retired` in the file, so they're never
   given to anything else. If that content comes back, it gets its old ID back.
 - Changing the name (`name=`) changes every pack's key and every item name, so the packs get new IDs and players need
   the new name in their options. `/generate` says so; give the file a new version.
 - Raise the version whenever you ship a changed file: `/generate <GUID> <version>`. A seed records which file it was
-  generated with, and Universal Tracker refuses to track it with any other, so a player can't mix up two versions'
-  content by accident. The error names the version the seed needs and the one the player has, so a new number for
-  every new file tells players which file to get.
+  generated with, and Universal Tracker refuses to track it with any other version, so a player can't mix up two versions'
+  content by accident. The error names the version the seed needs and the one the player has.
 
 ## File reference
 
-`/generate` writes all of this. The reference is for reading the file and making hand edits.
+`/generate` writes all of the below. The reference is for reading the file and making hand edits (where needed).
 
 | Key | What it holds |
 |---|---|
 | `format` | Always `1` |
-| `mod`, `guid`, `version`, `id_salt` | Your extension's name, your mod's GUID, the file's version, and the salt (only there when a clash moved your [ID block](#id-blocks)) |
-| `clans` | Your shared pool clans and their pack labels (only there when several of your tribes draw one pool of yours) |
-| `reuses` | Cards of other clans that your clans' own pools also hold, by clan |
-| `cards` | Your reward cards, by kind (`companions`, `items`, `charms`), then by clan |
-| `ap_items` | Archipelago items, by kind: `Pack`, `Charm`, `Pet`, `Tribe` |
-| `ap_locations` | Checks: `battles`, `challenges`, and `twins` and `spares` ("#2" checks) |
+| `mod`, `guid`, `version`, `id_salt` | Your extension's name, your mod's GUID, the file's version, and the salt (only present when a clash with another mod requires it [ID block](#id-blocks)) |
+| `clans` | Your shared pool clans and their pack labels (only there when several of your tribes draw a custom pool of cards) |
+| `reuses` | Cards of other clans that your clans' own pools also hold (EG: Pepper Ring is in Vanilla Basic, but also in your custom pool of cards for your clan) |
+| `cards` | Your mod's cards, by kind (`companions`, `items`, `charms`), then by clan |
+| `ap_items` | Archipelago items (what gets unlocked), by kind: `Pack`, `Charm`, `Pet`, `Tribe` |
+| `ap_locations` | Archipelago locations (what does the unlocking): `battles`, `challenges`, and `twins`/ `spares` ("#2" checks) |
 | `leaders` | Your tribes' leaders and what they apply |
-| `start_decks` | Your tribes' starting decks, for `["starts_with", card]` |
+| `start_decks` | Your tribes' starting decks, for use in rules using `["starts_with", card]` |
 | `groups` | Card groups for rules |
 | `bells` | Your storm bells and their storm points |
 | `removes` | Base-game content your mod takes out |
-| `retired` | IDs of content your mod no longer has, by key (`items` and `locations`), so they're never reused |
+| `retired` | IDs of content your mod no longer has, by key (`items` and `locations`) |
 
 ### Clans
 
-A card, pack or charm belongs to a clan: `General` (the game's Snow pools count as General), `Basic`
+A card, pack or charm belongs to a clan: `General`, `Basic`
 (Snowdwellers), `Magic` (Shademancers), `Clunk` (Clunkmasters), one of your tribes by its ClassData name, or one of
-your shared pool clans.
+your shared item pools.
 
-A **shared pool clan** is a reward pool of your own that several of your tribes draw from, for example an
+A **shared pool** is a reward pool in your mod that several of your tribes draw from, for example an
 `EnemyItemPool` that all your tribes have. `/generate` makes it a clan named `<your GUID>.pool.<pool name>`
 (`EnemyItemPool`, `EnemyUnitPool` and `EnemyCharmPool` make one clan, `...pool.Enemy`) and lists it under `clans`
 with the label its packs show:
@@ -280,8 +304,9 @@ with the label its packs show:
 "clans": {"dev.wildfrost.MyMod.pool.Enemy": "Enemy"}
 ```
 
-Its packs are named "MyMod Enemy Item Pack 1". Change the label to rename them all. A pool only one of your tribes
-draws stays that tribe's own clan.
+A shared pool's packs are named "MyMod `Enemy` Item Pack 1". Change the shared pool display name to rename them all. 
+
+Only a pool that two or more of your tribes draw from becomes a shared pool. A pool only one tribe draws from stays that tribe's own, and its cards go in that tribe's packs.
 
 Cards of other clans that your pools also hold (base-game cards, usually) stay in their own packs. `/generate` lists
 them under `reuses`, by the clan whose pools hold them:
@@ -290,9 +315,8 @@ them under `reuses`, by the clan whose pools hold them:
 "reuses": {"dev.wildfrost.MyMod.pool.Enemy": ["FrostBell", "CardUpgradeSpice"], "dev.wildfrost.MyMod.Frost": ["Peppering"]}
 ```
 
-Logic then counts such a pack by the share of its cards your tribe can be offered (a Snowdweller pack holding one of
-your three cards counts as a third of a pack), and such a charm whole. A seed with your tribe keeps those packs and
-charms even when no tribe in it draws their clan (a Modded Only seed, say).
+Logic counts a "partial" pack by the true number of its cards your tribe can be offered 
+  * EG: A Snowdweller pack that holds only 1 card (out of 3) that your clan pool(s) reuse, counts as a third of a pack in terms of progression to get to the final boss. 
 
 ### Cards
 
@@ -303,57 +327,66 @@ charms even when no tribe in it draws their clan (a Modded Only seed, say).
 ```
 
 `key` is `card:` plus the CardData name (charms: the CardUpgradeData name). `applies` and `traits` come from the game
-and feed the `applies` and `trait` rules.
+and feed the `applies` and `trait` rules. 
+
+Generally only names should be edited here.
 
 ### Items
 
-- **Pack:** the key is `pack:<clan>:<Companion or Item>:<your extension's name>-<number>`, and a row needs only its
+- **Pack:** the `key` is `pack:<clan>:<Companion or Item>:<your extension's name>-<number>`, and a row needs only its
   `key` and `id`. The apworld reads the clan and kind from the key, and names the pack "MyMod Snowdweller Companion
-  Pack 2" (a tribe's packs by the tribe's item name, so renaming the tribe renames them). A themed pack can have its
-  own `name`. Your cards of one clan and kind (your Snowdweller companions, say) are dealt evenly across the packs of
-  that same clan and kind, so the number of packs sets their size. `/generate` makes one pack for every 3 cards. Each
-  clan and kind you have cards of needs at least one pack, and no more packs than cards.
-- **Charm:** one item per charm. The key is `charm:<clan>:<the charm's CardUpgradeData name>`, and a row needs only its
-  `key` and `id`.
+  Pack 2" 
+     * A tribe's packs use the tribe's item name, so renaming the base tribe item renames them automatically. 
+     * A themed pack can have its own `name`. 
+     * Your (non-themed) cards of one clan and kind (your Snowdweller companions, say) are dealt evenly across the packs of that same clan and kind randomly, so the number of packs sets their size. `/generate` makes one pack for every 3 cards. 
+     * Each clan + kind combo in your mod (that has non-reused cards), needs at least one pack, and no more packs than cards.
+- **Charm:** one item per charm. The key is `charm:<clan>:<CardUpgradeData name>`
 - **Pet:** `pet:` plus the pet's internal name.
-- **Tribe:** `tribe:` plus the ClassData name. `shares` names the other clans whose pools your tribe draws from: a
-  vanilla clan (`Basic`, `Magic` or `Clunk`), your shared pool clans, or a list of several. `"general": false` says
-  your tribe's reward pools leave out General's. Logic counts the packs of exactly those clans (and General's,
-  unless left out) for your tribe's runs, plus the cards its pools reuse (see [Clans](#clans)). `/generate` writes
-  them from your tribes' reward pools. A tribe with no
-  leaders can't be played, so `/generate` leaves it out.
+- **Tribe:** `tribe:` plus the `ClassData` name. 
+   * `shares` names the other clans whose pools your tribe draws from:
+     - Vanilla clan (`Basic`, `Magic` or `Clunk`), your shared pool clans, or a list of several.
+   * `"general": false` says your tribe's reward pools leave out General's. 
+   * Logic counts the available packs for those clans (plus General's, unless left out) for progression logic, plus partial packs its pools reuse (see [Clans](#clans)).
+   * `/generate` writes them from your tribes' reward pools. 
+   * A tribe with no leaders can't be played, so `/generate` leaves it out.
 
 ### Locations
 
-- **Battles:** keys are `battle:<area 0-2>:<BattleData>:<run tribe>`, one row for each tribe the battle can be won
-  with. For each of your tribes, `/generate` writes a row for every base-game battle and every battle of yours.
-  A row only needs its `key` and `id`; the apworld works out the rest:
-  - The area and run tribe come from the key.
-  - A base-game battle's map tier, boss flag and title come from the base game's.
-  - The name is built like the base game's, from the area, the title and the run tribe's item name:
-    `Area 1 Battle - The Snowbo Squad (Bogfolk)`. Renaming the tribe's item renames all its battles automatically.
+- **Battles:** keys are `battle:<area 0-2>:<BattleData>:<run tribe>`, one row for each valid tribe and battle combo. 
+  A row only needs its `key` and `id` for vanilla battles; the apworld works out the name/tier/etc.
 
-  A battle of your own also needs its `tier` (the map tier it's in, 0-8) and a `title`. `boss` and `true_final` are
-  false unless the row says otherwise. A `name` written on a row replaces the built one, and any other field you write
-  replaces the worked-out value; `area` and `run_tribe` must match the key.
+  A battle created by your mod also needs its `tier` (the map tier it's in, 0-8) and a `title`. 
+  
+  `boss` and `true_final` are false unless the row says otherwise. 
+  
+  A `name` written on a row replaces the auto built one, and any other field you write replaces the worked-out value.
+  
+  `area` and `run_tribe` must match the key.
 
-  `true_final` marks a True Final Boss fight: a tribe's own row of the base game's true final boss, and any battle of
-  yours in the True Final Boss's map tier (`"tier": 8`). A True Final Boss fight needs the storm
-  bells to reach it, and is only in seeds whose goal goes past there. `/generate` sets it automatically based on the battle pool it's in.
+  `true_final` marks a True Final Boss fight
 
-  There are no battle locks: in the base game some battles only appear once a tribe is unlocked, but under Archipelago
+  `/generate` sets it automatically based on the battle pool it's in.
+  
+  A True Final Boss fight needs the storm
+  bells to reach it, and is only in seeds whose goal goes past there (the goal should not be a check that holds an item). 
+
+  Battles cannot be locked behind certain clans. In the vanilla game some battles only appear once a tribe is unlocked, but under Archipelago
   every battle can come up in every run.
 
   Keep every battle row, even if your mod adds many tribes. A seed with 5 or more tribes drops the regular battles
-  itself when it has room (see [Good to know](#good-to-know)), and needs them back when it doesn't. A row deleted by
+  automatically when it has room (see [Good to know](#good-to-know)), and needs them back when it doesn't. 
+  
+  A row deleted by
   hand comes back the next time you run `/generate`, with a new ID.
+
 - **Challenges:** keys are `challenge:<ChallengeData name>`. The game reports a challenge done when its ChallengeData
-  completes, so nothing else is needed in game.
-- **twins:** `{"<key>": id}`: A double ("My Challange #2") check for a tribe's bosses. They're in the seed unless it
-  has far more checks than items (see [Good to know](#good-to-know)).
-- **spares:** `{"<key>": id}`: "#2" checks that only appear when a seed is short of checks for all its items, or
-  has less than 15% of its checks left for filler.
-  `/generate` writes one for each of your challenges and battles; there's nothing to do.
+  completes.
+
+- **twins:** `{"<key>": id}`: A double ("Fight 2 (Snowdwellers) #2") check for a tribe's bosses. They're in the seed unless it has far more checks than items (see [Good to know](#good-to-know)).
+
+- **spares:** `{"<key>": id}`: A double ("My Challenge (Snowdwellers) #2") checks that only appear when a seed is short of checks for all its items, or has less than 15% of its checks left for filler.
+  
+  `/generate` writes one for each of your challenges and battles. 
 
 Only battles in the map's battle pools come up in a run. A battle your mod starts some other way never becomes a check.
 
@@ -367,19 +400,16 @@ Only battles in the map's battle pools come up in a run. A battle your mod start
 Names are the vanilla game's internal names. Challenges that become impossible drop out of the seed. A removed pet
 isn't an item in the seed, and is never the starting pet.
 
-Bosses can be removed, as long as every boss tier keeps a boss: every run's map deals one from each. The tiers are
-the Area 1 bosses (tier 2: `Split Boss`, `Frenzy Boss`), the Area 2 bosses (tier 5: `Toadstool Boss`,
-`Clunker Boss`), the Final Boss (tier 7: `Final Boss`) and the True Final Boss (tier 8: `Final Final Boss`). A tier
-keeps a boss if one of the base ones stays, or if your mod adds a boss of its own there. A file that empties a tier
-won't load, and `/generate` warns you when it writes one; a seed whose mods empty a tier together won't generate.
+Bosses can be removed, as long as every boss tier keeps a boss.
 
-To replace the True Final Boss, remove `Final Final Boss` and add your own fight in tier 8 (it gets `true_final`, see
-[Locations](#locations)). Archipelago counts a True Final Boss win the way the game records one, so your fight has to
-end the run as a True Final Boss win, as the base game's does.
+Your mod can replace the True Final Boss. (See `true_final` [Locations](#locations)). 
+
+Archipelago counts a True Final Boss win the way the game records one, so your fight has to end the run and set the same flags as vanilla.
 
 The base tribes can't be removed: `removes` has no entry for them. Players who want only your tribes use the Tribes
-option (Modded Only). If the storm bells left can't reach the True Final Boss's 10 storm points, it appears at the
-maximum the player can reach.
+option (Modded Only). 
+
+If your mod removes storm bells and the storm bells left over can't reach the True Final Boss's 10 storm points, it appears at the maximum the player can reach.
 
 ## Rules
 
@@ -418,9 +448,7 @@ from it:
 | `["all", [keys]]`, `["any", [keys], 2]` | All of the items, or that many of them |
 | `["and", [rules]]`, `["or", [rules]]` | All of the rules, or any one |
 
-An item named by `has`, `all` or `any` counts for logic even when it's normally only useful (a pet or a map event).
-A challenge whose rule needs an item the seed doesn't have (a tribe the player's Tribes option left out, for example)
-is left out of that seed.
+A challenge whose rule needs an item the seed doesn't have is left out of that seed.
 
 `kits`
 What logic assumes a run needs to get to a certain area/boss.
@@ -439,25 +467,23 @@ What logic assumes a run needs to get to a certain area/boss.
 
 ### Regions
 
-`region` says how far into a run the challenge can be done. It adds a **kit**, the packs logic expects a run to need
-to get that far, on top of the rule. Packs count from what one tribe's runs can draw (General unless its pools leave
-it out, the tribe's own and the clans it shares):
+`region` says how far into a run the challenge can be done. It adds a **kit**, the packs that logic expects a run to need to get that far, on top of the rule.
 
 | Region | Adds |
 |---|---|
 | `Area 1` | Nothing |
 | `Area 2` | Nothing, unless the rule's `clan_kit` uses `area_kit`: then the Final Boss kit |
-| `Area 3` | The Final Boss kit (a run that can win): 1 companion pack, and 1 item pack or 6 charms |
+| `Area 3` | The Final Boss kit (a run that can win): 1 companion pack, and (1 item pack or 6 charms) |
 | `Area 4` | The True Final Boss kit: 2 companion packs, 2 item packs and 3 charms |
 
 Add `"true_final": true` to a challenge that *is* the True Final Boss fight ("beat the Heart of the Storm with X"). It
-then also needs the storm bells for it, and it's left out of seeds whose goal doesn't go there.
+then also needs the storm bells for it, and it's left out of seeds whose goal doesn't go past the first true final fight.
 
 ### Effect and trait names
 
 Rules use the game's internal names, as your file's `applies` and `traits` lists show them. Most match what players see, but
 not all:
-
+Themed
 | Players see | The game's name |
 |---|---|
 | Bom | `Weakness` |
@@ -465,9 +491,7 @@ not all:
 | Frenzy | `MultiHit` |
 | Overburn | `Overload` |
 
-Others in the base game include `Shell`, `Block`, `Spice`, `Shroom`, `Snow`, `Frost`, `Teeth`, `Haze`, `Demonize` and
-`Scrap`. Traits use their keyword names: `Smackback`, `Consume`, `Barrage`, `Aimless`, `Zoomlin` and so on. A rule
-naming an effect or trait that nothing in the seed has is an error, which catches typos.
+Traits use their keyword names: `Smackback`, `Consume`, `Barrage`, `Aimless`, `Zoomlin` etc. A rule naming an effect or trait that nothing in the seed has is an error, which catches typos.
 
 ### The base game's groups
 
@@ -484,9 +508,7 @@ naming an effect or trait that nothing in the seed has is an error, which catche
 | `sacrifice` | cards that sacrifice allies or cards | (add yours by hand) |
 
 What you add to a group by hand stays when you run `/generate` again. A group can also list `"tribe:<clan>"`, for a
-clan whose leaders do what the group stands for. Rules that don't need a group use `["applies", ...]` or
-`["trait", ...]` instead (Demonize and Haze, for example), which count your cards without any listing. "Summon" is a
-trait `/generate` writes for any card that summons an ally (not one that adds a card to your hand).
+clan whose leaders do what the group stands for. Rules that don't need a group use `["applies", ...]` or `["trait", ...]` instead (Demonize and Haze, for example), which count your cards without any listing. 
 
 ## Known unsupported content
 
@@ -511,11 +533,11 @@ trait `/generate` writes for any card that summons an ally (not one that adds a 
   challenges' "#2"s, a whole group at a time, under the same 15% rule.
 - **Several mods together:** players can pick any mods whose extensions they have. Each mod's cards go only into its
   own packs. One mod's battles get no checks for another mod's tribes.
+  Obviously the more mods you add the greater the chance of a negative interaction.
 - **Tribes option:** players can run only your tribes (Modded Only) or only the vanilla ones (Vanilla Only), and the
-  Modded Clans option can keep half or a quarter of your tribes (rounded up), picked at random. Without a tribe, its battle checks go, and so do the packs and charms of any clan no remaining tribe draws from (a tribe
-  draws from General unless its pools leave it out, its own pools and the clans it shares). Challenges that need what's gone are left out. In a
-  Vanilla Only seed your tribes stay locked in game, but your cards and charms that are added to the vanilla pools are
-  still available.
+  Modded Clans option can keep half or a quarter of your tribes (rounded up), picked at random. Without a tribe, its battle checks go, and so do the packs and charms of any clan no remaining tribe draws from. Challenges that need what's gone are left out. 
+  
+  In a Vanilla Only seed your tribes stay locked in game, but your cards and charms that are added to the vanilla pools are still available.
 - **Leaders:** the Archipelago mod finds a run's leader by the game's own miniboss flag, so leaders with a card type
   of their own (like Companion Start's) work with traps, boons and DeathLink.
 - **Mods that aren't picked:** if a player has your mod enabled but their seed doesn't use your extension, your cards
@@ -529,10 +551,9 @@ Seeds already played depend on them.
 
 Each mod's IDs come from its own block of 2,000, so two mods' IDs never mix. The block comes from the mod's GUID: the
 first 4 bytes of its SHA-256 hash, and the IDs run from 100,000 + block × 2,000. The file doesn't list the block. The
-apworld works it out from the GUID and refuses any ID outside it, so no file can take another mod's IDs, and there's
-no registry to keep. `/generate`'s summary shows your range ("IDs 3810960040000-3810960041999").
+apworld works it out from the GUID and refuses any ID outside it, so no file can take another mod's IDs. `/generate`'s summary shows your range (`"IDs 3810960040000-3810960041999"`).
 
-Two GUIDs can hash to the same block, though rarely: about 1 in 400,000 with 100 mods. Archipelago then loads only one
+Two GUIDs can potentially hash to the same block of IDs, though rarely. Archipelago then loads only one
 of the two files, with an error that names the clash. To fix it, one of the two mods moves to a new block with a salt:
 
 ```

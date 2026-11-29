@@ -11,7 +11,7 @@ from rule_builder.rules import And, False_, Has, HasAll, HasFromList, Or, Rule, 
 from .content import CARDS, DRAWS, ITEMS, LEADERS, LOCATIONS, START_DECKS, TRIBE_REUSES
 from .data import LOGIC
 from .groups import GROUPS
-from .items import STORM_BELL, STORM_BELL_LEVELS, TRUE_FINAL_BELLS, drawn_clans, in_seed
+from .items import STORM_BELL, STORM_BELL_LEVELS, TRUE_FINAL_BELLS, in_seed
 from .locations import BASE_CLANS, CLANS, VICTORY_ITEM, included, victory_location
 
 if TYPE_CHECKING:
@@ -419,11 +419,9 @@ class CardRules:
         self.pack_of = {card.removeprefix("card:"): pack_names[pack]
                         for pack, cards in world.pack_contents.items() for card in cards}
         # A charm is its own item: those of this slot's game that no extension removes.
-        removed = getattr(world, "removed", {}).get("charms", set())
-        drawn = drawn_clans(world)  # a clan no tribe here draws from has no charms in the seed
+        # A clan no tribe here draws has none; one in only for reused cards has just those (items.in_seed).
         self.pack_of.update({info["card"].removeprefix("card:"): name for _, name, _, info in ITEMS
-                             if info["kind"] == "Charm" and world.uses(info) and info["clan"] in drawn
-                             and info["card"].removeprefix("card:") not in removed})
+                             if info["kind"] == "Charm" and in_seed(world, name)})
 
     @staticmethod
     def either(*alternatives):

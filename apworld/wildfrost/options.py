@@ -1,7 +1,7 @@
 import random
 from dataclasses import dataclass
 
-from Options import Choice, DeathLink, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle, Visibility
 
 
 class Goal(Choice):
@@ -46,16 +46,20 @@ class ClansRequired(Range):
 class StartingTribe(Choice):
     """
     The tribe you can play from the start. The other tribes are items in the multiworld.
-    Random: one of the three vanilla tribes. Any Tribe: one of every tribe in the seed, Mod Content's included.
+    Random: one of the three vanilla tribes. Any Tribe: picked at random from every tribe in the seed, Mod Content's
+    included.
     """
 
     display_name = "Starting Tribe"
+    # Hidden, always Any Tribe for players (the user's call, 2026-11-29): not in the Options Creator, templates or
+    # docs. Kept so tests can pin a tribe, and an older YAML's pick still works.
+    visibility = Visibility.none
     option_snowdwellers = 0
     option_shademancers = 1
     option_clunkmasters = 2
     # Random among the seed's tribes, an extension's included (the user's call, 2026-11-16).
     option_any_tribe = 3
-    default = "random"
+    default = 3
 
     @classmethod
     def from_text(cls, text: str):

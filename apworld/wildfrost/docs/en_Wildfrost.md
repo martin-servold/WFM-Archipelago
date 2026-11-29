@@ -96,7 +96,7 @@ Charm, the Sneezle pet, Lumin Ring with Folby, something that gives the leader F
 Tea), the Punchfist Charm, or Bom Barrel with the Cake or Frenzy Charm. Equip 10 Charms expects one charm that one of your tribes can use, High Roller four charms one tribe can use, and Buy 5 discounted items two item packs (three
 with Force Storm Bells Up To on, four at 22).
 
-You start with one tribe, chosen by the **Starting Tribe** option (random by default); the other two are items, and
+You start with one tribe, picked at random from the seed's tribes (Mod Content's included); the others are items, and
 each tribe's battles and wins need its tribe. Every battle can come up in any run, including the ones the base game
 only shows once the Shademancers or Clunkmasters are unlocked. With a True Final Boss goal, beating
 the True Final Boss with each tribe is a check too.

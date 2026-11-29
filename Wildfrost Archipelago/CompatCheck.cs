@@ -95,11 +95,12 @@ namespace WildfrostArchipelago
                 client.Log("Potential conflicting game patches:");
                 foreach (string line in shared) client.Log("  " + line);
             }
+            // The game's prompt box, centre screen (the user's call, 2026-11-29; was a toast).
             if (missing.Count > 0)
-                ApUi.ShowToast("Mods", "This seed needs content the game doesn't have", "Details in the Archipelago log", ApUi.SentColor);
+                ArchipelagoOverlay.QueuePrompt("This seed needs content the game doesn't have. Details in the Archipelago log (F7).");
             else if (findings.Count > 0)
-                ApUi.ShowToast("Other mods", contentFound ? "Content this seed doesn't know about" : "Another mod patches the same game code",
-                    "Details in the Archipelago log", ApUi.SentColor);
+                ArchipelagoOverlay.QueuePrompt((contentFound ? "Another mod has content this seed doesn't know about." : "Another mod patches the same game code.")
+                    + " Details in the Archipelago log (F7).");
         }
 
         /// <summary>

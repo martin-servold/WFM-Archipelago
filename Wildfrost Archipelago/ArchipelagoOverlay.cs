@@ -43,6 +43,21 @@ namespace WildfrostArchipelago
 
         public static void ShowOfflineNotice() => QueueNotice(ContinueOfflineText, ContinueOfflineDelay);
 
+        // A warning for the game's prompt box once past the main menu (the mod compatibility check runs as Play is
+        // pressed, and the scene change would take a prompt shown then; the user's call, 2026-11-29: centre screen,
+        // not a toast). After the offline notice when both are queued, so neither covers the other.
+        private static string promptText;
+
+        public static void QueuePrompt(string text) => promptText = text;
+
+        private IEnumerator QueuedPrompt(string text, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            // 7 s, real time (the user, 2026-11-29).
+            if (ApMode.Active && !AtMainMenu) yield return ApPatches.ShowPrompt(text, QueuedPromptSeconds);
+        }
+        private const float QueuedPromptSeconds = 7f;
+
         /// <summary>The connection went while playing (lost: it reconnects by itself). Nothing on the main menu.</summary>
         public static void NotifyOffline(bool lost)
         {
@@ -91,6 +106,11 @@ namespace WildfrostArchipelago
             {
                 if (!AtMainMenu) leftMenu = true;
                 else if (leftMenu) hiddenUntilMenu = false;
+            }
+            if (promptText != null && !AtMainMenu)
+            {
+                StartCoroutine(QueuedPrompt(promptText, ContinueOfflineDelay + (noticeText != null ? 5.5f : 0f)));
+                promptText = null;
             }
             if (noticeText != null && !AtMainMenu)
             {

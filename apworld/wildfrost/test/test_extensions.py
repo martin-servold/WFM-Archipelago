@@ -516,9 +516,14 @@ class TestExtensionGeneration(unittest.TestCase):
             self.assertEqual(got[kind]["other_snowdweller"], 0)
         self.assertEqual(got["charms"], ["Enemy Charm", "Spice Charm"])
         self.assertEqual(got["ember_charms"], ["Enemy Charm"])
-        # Two whole Enemy item packs aren't three packs' worth; a third of a Snowdweller pack doesn't make it either.
+        # Two whole Enemy item packs aren't three packs' worth; the Snowdweller pack holding Peppering, now only that
+        # (the user's call, 2026-11-29), makes the third.
         self.assertFalse(got["two_enemy_packs"])
-        self.assertFalse(got["plus_pepper_pack"])
+        self.assertTrue(got["plus_pepper_pack"])
+        # The Snowdweller clan is in the seed only for Frost's reused cards: just those, one pack per kind.
+        self.assertEqual(got["snowdweller_cards"], ["card:Peppering", "card:Yuki"])
+        self.assertEqual(got["snowdweller_pack_names"], ["Snowdweller Companion Pack 1", "Snowdweller Item Pack 1"])
+        self.assertEqual(got["snowdweller_charms"], ["Spice Charm"])
         self.assertEqual(got["pool_clans"], {"test.wildfrost.poolmod.pool.Enemy": "Enemy"})
         self.assertEqual(got["enemy_packs"], ["PoolMod Enemy Companion Pack 1", "PoolMod Enemy Companion Pack 2",
                                               "PoolMod Enemy Item Pack 1", "PoolMod Enemy Item Pack 2"])

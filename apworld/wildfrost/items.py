@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from BaseClasses import Item, ItemClassification
 
-from .content import BONUS, CARDS, DRAWS, ITEMS
+from .content import BONUS, CARDS, DRAWS, ITEMS, TRIBE_REUSES
 from .data import LOGIC
 
 if TYPE_CHECKING:
@@ -134,6 +134,30 @@ def drawn_clans(world: WildfrostWorld) -> set[str]:
     return {clan for tribe in tribes for clan in (*DRAWS.get(tribe, ("General", tribe)), *BONUS.get(tribe, ()))}
 
 
+def full_clans(world: WildfrostWorld) -> set[str]:
+    """
+    The clans this slot's tribes draw in full (content.DRAWS): all their packs and charms are in the seed. A clan in
+    drawn_clans only for cards a tribe's pools reuse (content.BONUS) brings just those cards (bonus_cards).
+    """
+    tribes = getattr(world, "tribes", ())
+    if not tribes:
+        return {"General"}
+    return {clan for tribe in tribes for clan in DRAWS.get(tribe, ("General", tribe))}
+
+
+def bonus_cards(world: WildfrostWorld) -> frozenset[str]:
+    """
+    The other clans' cards this slot's tribes' pools reuse (content.TRIBE_REUSES): in a clan no tribe here draws
+    in full, only these are dealt into its packs, and only their charms are items (the user's call, 2026-11-29: the
+    whole clan used to come along for one reused card).
+    """
+    return frozenset().union(*(TRIBE_REUSES.get(tribe, ()) for tribe in getattr(world, "tribes", ())))
+
+
+# Cards per pack when a bonus clan's reused cards are dealt (the client's ExtensionGenerator.PackSize).
+BONUS_PACK_SIZE = 3
+
+
 def fill_packs(world: WildfrostWorld) -> dict[str, list[str]]:
     """
     Deal each clan's cards of one kind into that group's packs, shuffled per seed. The cards are
@@ -145,11 +169,15 @@ def fill_packs(world: WildfrostWorld) -> dict[str, list[str]]:
     # An extension's cards go only into its own packs (the user's call, 2026-11-15), so each mod
     # (None: the base game) deals its own clan and kind groups. Cards an extension removes aren't dealt.
     drawn = drawn_clans(world)
+    full = full_clans(world)
+    reused = bonus_cards(world)
     groups = dict.fromkeys((*key.split(":")[1:3], INFO_BY_KEY[key].get("ext")) for key in PACK_KEYS
                            if world.uses(INFO_BY_KEY[key]) and INFO_BY_KEY[key]["clan"] in drawn)
     for clan, kind, mod in groups:
         cards = [key for key, _, info in CARDS if info["clan"] == clan and info["kind"] == kind
                  and info.get("ext") == mod and key not in removed]
+        if clan not in full:  # a bonus clan: only the cards this slot's pools reuse, in as few packs as hold them
+            cards = [c for c in cards if c in reused]
         world.random.shuffle(cards)
         group_packs = [key for key in PACK_KEYS if key.startswith(f"pack:{clan}:{kind}:") and INFO_BY_KEY[key].get("ext") == mod]
         # An extension's themed packs hold the cards they list, every seed; the rest are dealt below.
@@ -161,6 +189,10 @@ def fill_packs(world: WildfrostWorld) -> dict[str, list[str]]:
             continue
         # Fewer, fuller packs when the seed is short of checks (shrink_extension_packs).
         group_packs = group_packs[:getattr(world, "pack_limits", {}).get((clan, kind, mod), len(group_packs))]
+        if clan not in full:
+            group_packs = group_packs[:-(-len(cards) // BONUS_PACK_SIZE)]
+            if not group_packs:
+                continue
         base, extra = divmod(len(cards), len(group_packs))
         sizes = [base + 1] * extra + [base] * (len(group_packs) - extra)
         world.random.shuffle(sizes)
@@ -199,7 +231,8 @@ def in_seed(world: WildfrostWorld, name: str) -> bool:
     if info["kind"] == "Tribe":  # the Tribes option can leave some out
         return ITEM_KEY_BY_NAME[name].removeprefix("tribe:") in world.tribes
     if info["kind"] == "Charm":
-        return info["card"].removeprefix("card:") not in world.removed["charms"] and info["clan"] in drawn_clans(world)
+        return info["card"].removeprefix("card:") not in world.removed["charms"] and (
+            info["clan"] in full_clans(world) or info["card"] in bonus_cards(world))
     if info["kind"] == "Pack":
         return bool(world.pack_contents.get(ITEM_KEY_BY_NAME[name]))
     if info["kind"] == "Pet":  # a pet an extension removes (Another Snowfall replaces the base game's)

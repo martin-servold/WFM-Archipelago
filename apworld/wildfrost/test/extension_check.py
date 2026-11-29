@@ -16,6 +16,7 @@ from Options import OptionError  # noqa: E402
 from test.general import gen_steps, setup_multiworld  # noqa: E402
 from worlds.AutoWorld import call_all  # noqa: E402
 from worlds.wildfrost import extensions  # noqa: E402
+from worlds.wildfrost import items as wf_items  # noqa: E402
 from worlds.wildfrost.world import WildfrostWorld, read_location_rules, rebuilt_extensions  # noqa: E402
 
 BASE = {"starting_tribe": "snowdwellers", "goal": "final_boss", "clans_required": 1, "trap_percentage": 0}
@@ -270,6 +271,13 @@ out["pool"] = {
     # Frost's pools reuse Snowdweller cards (bonus_clans): their packs are in the seed, not in Frost's logic.
     "snowdweller_packs": sum(1 for n in pool_items if n.startswith("Snowdweller ")),
     "clunk_packs": sum(1 for n in pool_items if n.startswith("Clunkmaster ")),
+    # Only the reused cards come along (the user's call, 2026-11-29): each Snowdweller pack in the seed holds only
+    # them, and the only Snowdweller charm is the reused one.
+    "snowdweller_cards": sorted(c for k, cards in pworld.pack_contents.items() if k.startswith("pack:Basic:")
+                                for c in cards),
+    "snowdweller_pack_names": sorted(n for n in pool_items if n.startswith("Snowdweller ") and "Pack" in n),
+    "snowdweller_charms": sorted(n for n in pool_items if n.endswith(" Charm")
+                                 and wf_items.INFO_BY_NAME[n]["clan"] == "Basic"),
     "boss_rule": json.dumps(prules.get("battle:1:Toadstool Boss:PoolMod.Frost")),
     "frost_packs": sorted(starts_rules.clan_packs("PoolMod.Frost", "Companion") + starts_rules.clan_packs("PoolMod.Frost", "Item")
                           + starts_rules.clan_packs("PoolMod.Frost", "Charm")),
