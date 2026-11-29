@@ -138,7 +138,8 @@ namespace WildfrostArchipelago
         }
 
         // Shroomers, Spikers, Bombers (Tribe 1) and Baby Berries, Inkers, Mimiks (Tribe 2) only
-        // appear once their tribe challenge is done. Under AP the tribe item unlocks them.
+        // appear once their tribe challenge is done. Under AP they're always there, or in seeds from
+        // before 0.5.0 once the tribe's item arrives (ApMode.BattleLocked).
         [HarmonyPatch(typeof(BattleLockData), nameof(BattleLockData.IsLocked))]
         private static class BattleLock
         {
@@ -1342,15 +1343,20 @@ namespace WildfrostArchipelago
             return null;
         }
 
+        // The latest prompt: an earlier one's timer doesn't hide a newer one (the user's screencast, 2026-11-29:
+        // clicking the Daily Voyage again showed the prompt anew, and the first click's timer hid it early).
+        private static int promptSerial;
+
         /// <summary>The game's prompt box for a few seconds (run it as a coroutine), and the overlay.</summary>
-        public static IEnumerator ShowPrompt(string text)
+        public static IEnumerator ShowPrompt(string text, float seconds = 5f)
         {
+            int mine = ++promptSerial;
             ArchipelagoMod.Client?.Log(text);
             // 7 wide: at 5 the longer trap and boon texts were cut off after three lines.
             PromptSystem.Create(Prompt.Anchor.Mid, 0f, 0f, 7f, Prompt.Emote.Type.Explain, Prompt.Emote.Position.Above);
             PromptSystem.SetTextAction(() => text);
-            yield return new UnityEngine.WaitForSeconds(5f);
-            PromptSystem.Hide();
+            yield return new UnityEngine.WaitForSecondsRealtime(seconds);  // real time: Game Speed Up cut it short (the user, 2026-11-29)
+            if (mine == promptSerial) PromptSystem.Hide();
         }
 
         // Picking a leader calls Continue, which opens the pet picker: block there, before anything
@@ -1461,6 +1467,75 @@ namespace WildfrostArchipelago
                 if (!ApMode.Active) return true;
                 __instance.StartCoroutine(ShowPrompt("Daily Voyages are off while playing Archipelago."));
                 return false;
+            }
+        }
+
+        // No tribe to play: every tribe received comes from a mod that isn't loaded (found by the user 2026-11-25,
+        // a Modded Only seed with Companion Start off). Tribe select is left with no classes and dealing the
+        // leaders divides by zero (the game's error screen). The town gate (Menu.StartGame) says which mods to
+        // turn on and stays in town; leader select is the backstop for the other ways in (Quick Restart).
+        private static string NoTribeText()
+        {
+            var loaded = new HashSet<string>(Bootstrap.Mods.Where(m => m != null && m.HasLoaded).Select(m => m.GUID));
+            var missing = (ArchipelagoMod.Client?.SeedExtensions ?? new List<ArchipelagoClient.SeedExtension>())
+                .Where(e => !loaded.Contains(e.Guid))
+                .Select(e => e.Mod)
+                .ToList();
+            return missing.Count > 0
+                ? $"None of your tribes is in the game: turn on {string.Join(", ", missing)} in the Mods screen to play them."
+                : "None of your tribes is in the game.";
+        }
+
+        // StartGame() and StartGame(string) both end in this overload; naming it is required (three share the name).
+        // The game's "defeat a boss without Snow" listener reads the status's data, the target's owner and card type,
+        // and the battle's enemy without checking any. A status with no data (Another Snowfall's Heartforge enemy
+        // spreading Spice, 2026-11-27) threw in the middle of a fight. Vanilla only listens while that challenge is
+        // unfinished; under AP every challenge listens from the start, so it's skipped when any of those is missing.
+        [HarmonyPatch(typeof(ChallengeListenerSystemDefeatBossWithoutSnow), "StatusApplied")]
+        private static class BossWithoutSnowNullGuard
+        {
+            private static bool Prefix(StatusEffectApply apply) =>
+                !ApMode.Active
+                || apply?.effectData != null && apply.target?.owner != null && apply.target.data?.cardType != null
+                   && References.Battle?.enemy != null;
+        }
+
+        [HarmonyPatch(typeof(Menu), nameof(Menu.StartGame), typeof(GameMode))]
+        private static class NoTribeAtGate
+        {
+            private static bool Prefix(Menu __instance, GameMode gameMode)
+            {
+                if (!ApMode.Active || gameMode?.classes == null || !gameMode.mainGameMode) return true;
+                if (gameMode.classes.Any(c => c != null && !ApMode.TribeLocked(c.name))) return true;
+                __instance.StartCoroutine(ShowPrompt(NoTribeText()));
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(SelectLeader), "GenerateLeaders")]
+        private static class NoTribeToPlay
+        {
+            private static bool Prefix(ref IEnumerator __result)
+            {
+                if (!ApMode.Active) return true;
+                var screen = UnityEngine.Object.FindObjectOfType<CharacterSelectScreen>();
+                var classes = screen == null ? null
+                    : Traverse.Create(screen).Field("unlockedClassesForThisGameMode").GetValue<List<ClassData>>();
+                if (classes == null || classes.Count > 0) return true;
+                __result = BackToTown(screen);
+                return false;
+            }
+
+            private static IEnumerator BackToTown(CharacterSelectScreen screen)
+            {
+                // Behind the scene's fade-in (it waits on the leaders), so the prompt isn't seen here (the user's
+                // test 2026-11-25); it goes to the log, and the gate shows it once back in town.
+                ArchipelagoMod.Client?.Log(NoTribeText());
+                Traverse.Create(screen).Method("ReturnToMenu").GetValue();
+                // The screen's Start waits on this: ending would carry it on to the pet picker, which built its
+                // cards while the scene unloaded (a NullReferenceException in SelectStartingPet.CreateCard, the
+                // user's test 2026-11-25). Never ending stops it there; the coroutine goes with the scene.
+                while (true) yield return null;
             }
         }
 
@@ -1658,13 +1733,22 @@ namespace WildfrostArchipelago
         // Reverse Storm Bells: the True Final Boss comes on a no-bell run, not at 10+ storm points.
         // AddSecretCardsSystem (the True Final Boss path) is the threshold's one caller; it also turns
         // itself off when the run has no modifier list, which a run with no bells has none of.
+        // Forward seeds whose mod extensions leave too few storm bells for 10 points (PLAN.md §10) get a
+        // lower threshold from slot_data instead.
         [HarmonyPatch(typeof(StormBellManager), nameof(StormBellManager.TrueFinalBossPointThresholdReached))]
         private static class ReverseTrueFinalBoss
         {
             private static bool Prefix(ref bool __result)
             {
-                if (!ApMode.Active || !ApMode.ReverseBells) return true;
-                __result = NoBellRun();
+                if (!ApMode.Active) return true;
+                if (ApMode.ReverseBells)
+                {
+                    __result = NoBellRun();
+                    return false;
+                }
+                if (ApMode.TrueFinalPoints >= 10) return true;
+                __result = StormBellManager.GetCurrentStormPoints(StormBellManager.GetActiveStormBells()) >= ApMode.TrueFinalPoints
+                           || SaveSystem.LoadProgressData("stormPointOvercrank", false);
                 return false;
             }
 

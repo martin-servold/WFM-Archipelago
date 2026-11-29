@@ -30,7 +30,23 @@ namespace WildfrostArchipelago
             { "boon:pinkberry", "Pinkberry Juice Boon: a unit gains 4 health" },
             { "boon:kill", "Kill Enemy Boon" },
             { "boon:demonize", "Demonize Boon: an enemy is Demonized" },
+            // More effects (the user's picks, 2026-11-28/29).
+            { "trap:snow", "Snow Trap: one of your units gets 2 Snow" },
+            { "trap:ink", "Ink Trap: one of your units gets 2 Ink" },
+            { "trap:spice", "Spice Trap: an enemy gets 3 Spice" },
+            { "trap:shell", "Shell Trap: an enemy gets 3 Shell" },
+            { "trap:wave_bell", "Wave Bell Trap: the next wave comes a turn sooner" },
+            { "boon:snow", "Snow Boon: an enemy gets 2 Snow" },
+            { "boon:ink", "Ink Boon: an enemy gets 2 Ink" },
+            { "boon:spice", "Spice Boon: one of your units gets 3 Spice" },
+            { "boon:shell", "Shell Boon: your leader gets 3 Shell" },
         };
+
+        // Effects that can't do anything yet (the wave bell at 1, or with no wave left) are held: the Wave Bell
+        // Trap until the bell can count down again, at the latest the next battle. Not saved: a reload is a new
+        // battle anyway.
+        private static readonly List<string> waiting = new List<string>();
+        private static Battle waitingFor;
 
         // Arrived before the AP profile was loaded (items come in right after login).
         private static readonly List<KeyValuePair<int, string>> unsaved = new List<KeyValuePair<int, string>>();
@@ -87,7 +103,21 @@ namespace WildfrostArchipelago
 
             var battle = Battle.instance;
             if (battle == null || battle.phase != Battle.Phase.Play || !ActionQueue.Empty) return;
+            if (waitingFor != battle) { waiting.Clear(); waitingFor = battle; }
             var effects = pending.Where(k => k.StartsWith("trap:") || k.StartsWith("boon:")).Where(k => k != "trap:lose_bling").ToList();
+            // A trap or boon this client doesn't know (saved by a newer client) is logged and dropped, so it
+            // never reaches the battle's action queue (the user's call, 2026-11-28: resilience).
+            foreach (string key in effects.Where(k => !Descriptions.ContainsKey(k)).ToList())
+            {
+                ArchipelagoMod.Client?.Log($"Unknown effect {key}: skipped (update the Archipelago mod)");
+                pending.Remove(key);
+                effects.Remove(key);
+                Save();
+            }
+            // A held Wave Bell Trap goes as soon as the bell can count down again: the next wave's countdown in
+            // this battle, or the next battle's (the user's call, 2026-11-29).
+            if (waiting.Contains("trap:wave_bell") && WaveBell() != null) waiting.RemoveAll(k => k == "trap:wave_bell");
+            foreach (string key in waiting) effects.Remove(key);
             if (effects.Count == 0) return;
             foreach (string key in effects)
             {
@@ -117,7 +147,11 @@ namespace WildfrostArchipelago
         private static bool Over(Battle battle) =>
             Battle.instance != battle || battle.phase != Battle.Phase.Play || !Units(battle.player).Any(IsLeader);
 
-        private static bool IsLeader(Entity entity) => entity.data?.cardType?.name == "Leader";
+        // The miniboss flag, as the game itself uses: Companion Start's leaders have their own card types
+        // (CompanionLeader, ClunkerLeader). Matching the name "Leader" found no leader in those runs, so every
+        // effect counted the battle as over, put itself back and was queued again the next frame: a save
+        // every frame, and the effect never ran (the user's run, 2026-11-26).
+        private static bool IsLeader(Entity entity) => entity.data?.cardType != null && entity.data.cardType.miniboss;
 
         private static void Requeue(string key)
         {
@@ -134,6 +168,12 @@ namespace WildfrostArchipelago
                 Requeue(key);
                 yield break;
             }
+            if (key == "trap:wave_bell" && WaveBell() == null)
+            {
+                Requeue(key);
+                waiting.Add(key);
+                yield break;
+            }
             Announce(key);
             bool landed = false;
             switch (key)
@@ -145,6 +185,15 @@ namespace WildfrostArchipelago
                 case "trap:demonize": yield return Status(Pick(Units(battle.player)), "demonize", "Demonize"); break;
                 case "boon:demonize": yield return Status(Pick(Units(battle.enemy)), "demonize", "Demonize"); break;
                 case "trap:teeth": yield return Status(Pick(Units(battle.enemy)), "teeth", "Teeth"); break;
+                case "trap:snow": yield return Status(Pick(Units(battle.player).Where(CanSnow)), "snow", "Snow", 2); break;
+                case "trap:ink": yield return Status(Pick(Units(battle.player)), "ink", "Null", 2); break;
+                case "trap:spice": yield return Status(Pick(Units(battle.enemy).Where(HasAttack)), "spice", "Spice", 3); break;
+                case "trap:shell": yield return Status(Pick(Units(battle.enemy)), "shell", "Shell", 3); break;
+                case "trap:wave_bell": BringWaveCloser(); break;
+                case "boon:snow": yield return Status(Pick(Units(battle.enemy).Where(CanSnow)), "snow", "Snow", 2); break;
+                case "boon:ink": yield return Status(Pick(Units(battle.enemy)), "ink", "Null", 2); break;
+                case "boon:spice": yield return Status(Pick(Units(battle.player).Where(HasAttack)), "spice", "Spice", 3); break;
+                case "boon:shell": yield return Status(Units(battle.player).FirstOrDefault(IsLeader), "shell", "Shell", 3); break;
                 case "boon:kill":
                     var target = Pick(Units(battle.enemy).Where(e => !IsBossLike(e)));
                     if (target != null) yield return target.Kill(DeathType.Normal);
@@ -195,8 +244,8 @@ namespace WildfrostArchipelago
         // Bosses, small bosses (Frost Guardian, Bam/Boo) and minibosses (leaders) are never picked.
         private static bool IsBossLike(Entity entity)
         {
-            string type = entity.data?.cardType?.name;
-            return type == "Boss" || type == "BossSmall" || type == "Miniboss" || type == "Leader";
+            var type = entity.data?.cardType;
+            return type != null && (type.miniboss || type.name == "Boss" || type.name == "BossSmall" || type.name == "Miniboss" || type.name == "Leader");
         }
 
         // Aimless: each of the four hits picks a unit in the row anew. No attacker, so nothing
@@ -231,9 +280,9 @@ namespace WildfrostArchipelago
             if (unit != null) AddHealth(new[] { unit }, amount);
         }
 
-        private static IEnumerator Status(Entity target, string type, string name)
+        private static IEnumerator Status(Entity target, string type, string name, int amount = 1)
         {
-            if (target == null) yield break;
+            if (target == null || !target.IsAliveAndExists()) yield break;
             var effects = AddressableLoader.GetGroup<StatusEffectData>("StatusEffectData");
             var data = effects.FirstOrDefault(s => s != null && s.name == name) ?? effects.FirstOrDefault(s => s != null && s.type == type);
             if (data == null)
@@ -241,7 +290,50 @@ namespace WildfrostArchipelago
                 ArchipelagoMod.Client?.LogDebug($"No status effect {name} found");
                 yield break;
             }
-            yield return StatusEffectSystem.Apply(target, null, data, 1);
+            yield return StatusEffectSystem.Apply(target, null, data, amount);
+        }
+
+        // Snow immunity (StatusEffectImmuneToX) caps Snow at one stack: an immune unit already Snowed would just
+        // drop it, so it isn't a target; one without Snow still takes its one stack (the user's call, 2026-11-29:
+        // those are often the most important to Snow).
+        // Snow stops a counter, so a unit without one (most clunkers) isn't a target either (the user's call, 2026-11-29).
+        private static bool CanSnow(Entity entity) =>
+            entity.counter.max > 0
+            && !(entity.statusEffects != null
+              && entity.statusEffects.Any(s => s is StatusEffectImmuneToX && HarmonyLib.Traverse.Create(s).Field("immunityType").GetValue<string>() == "snow")
+              && entity.statusEffects.Any(s => s != null && s.type == "snow" && s.count > 0));
+
+        // Spice adds to a unit's attack: only units that attack get it.
+        private static bool HasAttack(Entity entity) => entity.data != null && entity.data.hasAttack;
+
+        // The enemy wave bell: it counts down 1 each turn and deploys the next wave at 0. Normal battles use
+        // WaveDeploySystemOverflow (the bell you can ring early for Bling); WaveDeploySystem is the older one
+        // (found in game 2026-11-29: looking only for that one, the trap never found a bell). Null when there's
+        // no wave left, or the bell is at 1 already (one less is the same turn).
+        private static UnityEngine.MonoBehaviour WaveBell()
+        {
+            foreach (var bell in new UnityEngine.MonoBehaviour[]
+                     { UnityEngine.Object.FindObjectOfType<WaveDeploySystemOverflow>(), UnityEngine.Object.FindObjectOfType<WaveDeploySystem>() })
+            {
+                if (bell == null) continue;
+                var t = HarmonyLib.Traverse.Create(bell);
+                if (!t.Field("inBattle").GetValue<bool>()) continue;
+                var waves = bell is WaveDeploySystemOverflow
+                    ? t.Field("waves").GetValue<List<BattleWaveManager.Wave>>()
+                    : t.Field("waveManager").GetValue<BattleWaveManager>()?.list;
+                if (waves == null || t.Field("currentWave").GetValue<int>() >= waves.Count) continue;
+                return t.Field("counter").GetValue<int>() > 1 ? bell : null;
+            }
+            return null;
+        }
+
+        private static void BringWaveCloser()
+        {
+            var bell = WaveBell();
+            if (bell == null) return;
+            var t = HarmonyLib.Traverse.Create(bell);
+            // Its own SetCounter: the number shown, and the Overflow bell's glow when the wave is next turn.
+            t.Method("SetCounter", t.Field("counter").GetValue<int>() - 1).GetValue();
         }
     }
 }

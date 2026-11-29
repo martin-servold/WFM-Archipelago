@@ -61,6 +61,7 @@ namespace WildfrostArchipelago
         private static HashSet<string> seedItems = new HashSet<string>();
         private static bool leaderReroll;
         private static bool noPossessedFinalBoss;
+        private static int trueFinalPoints = 10;
         private static bool newChallenges;
         // Snowdwellers are an item too in seeds with the starting_tribe option.
         private static bool snowdwellersIsItem;
@@ -112,10 +113,23 @@ namespace WildfrostArchipelago
             seedItems = new HashSet<string>(client.ItemKeyValues);
             leaderReroll = client.LeaderReroll;
             noPossessedFinalBoss = client.NoPossessedFinalBoss;
+            trueFinalPoints = client.TrueFinalPoints;
             newChallenges = client.NewChallenges;
             snowdwellersIsItem = client.SnowdwellersIsItem;
             cardKinds = client.CardKinds ?? new Dictionary<string, string>();
             packs = client.Packs ?? new Dictionary<string, List<string>>();
+            // The seed's tribes (slot_data "tribes"); older seeds have the vanilla three.
+            var tribes = client.SeedTribes;
+            clanNames = tribes == null ? new Dictionary<string, string>(VanillaClanNames)
+                : tribes.Where(t => t.Class != null).ToDictionary(t => t.Class, t => t.Name ?? t.Class);
+            reusesOf = client.Reuses ?? new Dictionary<string, HashSet<string>>();
+            tribeReuses.Clear();
+            tribeDraws = tribes == null ? new Dictionary<string, HashSet<string>>()
+                : tribes.Where(t => t.Class != null).ToDictionary(t => t.Class, t =>
+                    new HashSet<string>((t.General ? new[] { "General", t.Class } : new[] { t.Class }).Concat(t.Shares)));
+            leftOutTribes = new HashSet<string>(client.LeftOutTribes ?? new List<string>());
+            // slot_data "tribes" came with 0.5.0, so a seed without it is older and keeps the battle tribe locks.
+            battleTribeLocks = tribes == null;
             grantedUnlocks = null;
             if (Profile == null)
             {
@@ -163,6 +177,12 @@ namespace WildfrostArchipelago
             if (ApEffects.IsEffect(key))
             {
                 ApEffects.Received(key, index);
+                return null;
+            }
+            // A trap or boon from a newer apworld than this client knows (the user's call, 2026-11-28: resilience).
+            if (key.StartsWith("trap:") || key.StartsWith("boon:"))
+            {
+                if (announce) ArchipelagoMod.Client?.Log($"Unknown effect {key}: skipped (update the Archipelago mod)");
                 return null;
             }
             if (key == StormBellKey)
@@ -233,7 +253,14 @@ namespace WildfrostArchipelago
                 cardTitles = titles;
             }
             string name = cardKey.Substring("card:".Length);
-            return cardTitles.TryGetValue(name, out string title) && !string.IsNullOrEmpty(title) ? title : name;
+            if (cardTitles.TryGetValue(name, out string title) && !string.IsNullOrEmpty(title)) return title;
+            // Not there when the titles were first read: another mod's cards can load later (the user's report,
+            // 2026-11-25: Pokefrost cards showed as websiteofsites.wildfrost.pokefrost.slowpoke). Look it up again.
+            title = SafeTitle(() => AddressableLoader.Get<CardData>("CardData", name)?.title)
+                    ?? SafeTitle(() => AddressableLoader.Get<CardUpgradeData>("CardUpgradeData", name)?.title);
+            if (string.IsNullOrEmpty(title)) return name;
+            cardTitles[name] = title;
+            return title;
         }
 
         private static string SafeTitle(System.Func<string> title)
@@ -374,6 +401,10 @@ namespace WildfrostArchipelago
         /// <summary>Whether the Final Boss keeps its default deck (disable_possessed_final_boss).</summary>
         public static bool NoPossessedFinalBoss => noPossessedFinalBoss;
 
+        /// <summary>The True Final Boss's storm point threshold this seed (vanilla 10; lower when its mod extensions
+        /// leave too few storm bells to reach 10, the user's call 2026-11-15).</summary>
+        public static int TrueFinalPoints => trueFinalPoints;
+
         /// <summary>Whether the challenges made for Archipelago are checks this seed (new_challenges; NewChallenges.cs).</summary>
         public static bool NewChallenges => newChallenges;
 
@@ -437,30 +468,51 @@ namespace WildfrostArchipelago
         private static bool HasPacks(string clan, Dictionary<string, int> kit)
         {
             if (kit.ContainsKey("total")) return kit.All(c => PackCount(clan, c.Key == "total" ? "" : c.Key) >= c.Value);
-            int companions = PackCount(clan, "Companion"), items = PackCount(clan, "Item"), charms = PackCount(clan, "Charm");
+            double companions = PackCount(clan, "Companion"), items = PackCount(clan, "Item"), charms = PackCount(clan, "Charm");
             int needCompanions = Get(kit, "Companion"), needItems = Get(kit, "Item"), needCharms = Get(kit, "Charm");
             int extra = Get(kit, "extra"), perPack = Get(kit, "charms_per_pack");
-            if (companions < needCompanions || items < needItems || charms < needCharms) return false;
+            if (!AtLeast(companions, needCompanions) || !AtLeast(items, needItems) || !AtLeast(charms, needCharms)) return false;
             for (int inPacks = 0; inPacks <= extra; inPacks++)
             {
-                if (companions + items >= needCompanions + needItems + inPacks && charms >= needCharms + perPack * (extra - inPacks)) return true;
+                if (AtLeast(companions + items, needCompanions + needItems + inPacks)
+                    && AtLeast(charms, needCharms + perPack * (extra - inPacks))) return true;
             }
             return false;
         }
 
         private static int Get(Dictionary<string, int> kit, string key) => kit.TryGetValue(key, out int value) ? value : 0;
 
+        /// <summary>Packs' worth against a whole number needed, allowing for the rounding of fractions.</summary>
+        public static bool AtLeast(double have, int need) => have >= need - 1e-9;
+
         /// <summary>
-        /// What a run of this clan draws from (General and its own): received packs of a kind, or ("")
-        /// all packs, or (Charm) charms, which are items one by one in newer seeds and packs in older ones.
+        /// What a run of this clan draws from (General and its own, and the clans it shares): received packs of a
+        /// kind, or ("") all packs, or (Charm) charms, which are items one by one in newer seeds and packs in older
+        /// ones. For a tribe whose pools reuse other clans' cards, such a pack counts by the share of its cards the
+        /// tribe can be offered, and such a charm whole, as the apworld's DrawnCount does (2026-11-27).
         /// </summary>
-        public static int PackCount(string clan, string kind) => received.Count(key =>
+        public static double PackCount(string clan, string kind)
         {
-            string[] parts = key.Split(':');
-            if (parts.Length < 3 || parts[1] != "General" && parts[1] != clan) return false;
-            if (parts[0] == "charm") return kind == "Charm";
-            return parts[0] == "pack" && (kind == "" || parts[2] == kind);
-        });
+            var draws = Draws(clan);
+            var reused = TribeReuses(clan);
+            double total = 0;
+            foreach (string key in received)
+            {
+                string[] parts = key.Split(':');
+                if (parts.Length < 3) continue;
+                if (parts[0] == "charm")
+                {
+                    if (kind == "Charm" && (draws.Contains(parts[1]) || reused.Contains(parts[2]))) total += 1;
+                }
+                else if (parts[0] == "pack" && (kind == "" || parts[2] == kind))
+                {
+                    if (draws.Contains(parts[1])) total += 1;
+                    else if (reused.Count > 0 && packs.TryGetValue(key, out var cards) && cards.Count > 0)
+                        total += cards.Count(c => reused.Contains(c.StartsWith("card:") ? c.Substring(5) : c)) / (double)cards.Count;
+                }
+            }
+            return total;
+        }
 
         /// <summary>Whether this many of an item have been received (Progressive Storm Bells count their copies).</summary>
         public static bool Has(string key, int count = 1) =>
@@ -478,19 +530,68 @@ namespace WildfrostArchipelago
         // --- Goal ---
         // A qualifying win per clan, saved in the AP profile so it survives restarts.
         private const string GoalClansKey = "apGoalClans";
-        private static readonly Dictionary<string, string> ClanNames = new Dictionary<string, string>
+        private static readonly Dictionary<string, string> VanillaClanNames = new Dictionary<string, string>
         {
             { "Basic", "Snowdwellers" },
             { "Magic", "Shademancers" },
             { "Clunk", "Clunkmasters" },
         };
+        // This seed's tribes by ClassData name: the vanilla three and its extensions' (slot_data "tribes"; a win
+        // with any of them counts toward the goal, the user's call 2026-11-16), and the vanilla clan whose pools
+        // each extension tribe shares.
+        private static Dictionary<string, string> clanNames = new Dictionary<string, string>(VanillaClanNames);
+        // The clans each tribe's runs draw from: General (unless its pools leave it out), its own, and those it
+        // shares (vanilla clans, or a mod's shared pool clans; the user's call, 2026-11-27).
+        private static Dictionary<string, HashSet<string>> tribeDraws = new Dictionary<string, HashSet<string>>();
+
+        // Per extension clan, the other clans' cards its pools hold (slot_data "reuses"), and per tribe all of those
+        // its runs can be offered: a pack counts by the share of its cards in there, a charm whole (2026-11-27).
+        private static Dictionary<string, HashSet<string>> reusesOf = new Dictionary<string, HashSet<string>>();
+        private static readonly Dictionary<string, HashSet<string>> tribeReuses = new Dictionary<string, HashSet<string>>();
+
+        private static HashSet<string> TribeReuses(string tribe)
+        {
+            if (!tribeReuses.TryGetValue(tribe, out var cards))
+                tribeReuses[tribe] = cards = new HashSet<string>(Draws(tribe).Where(reusesOf.ContainsKey).SelectMany(c => reusesOf[c]));
+            return cards;
+        }
+
+        private static HashSet<string> Draws(string tribe) =>
+            tribeDraws.TryGetValue(tribe, out var draws) ? draws : new HashSet<string> { "General", tribe };
+        // Tribes of the seed's mods that its Tribes option left out (slot_data "left_out_tribes"): always locked.
+        private static HashSet<string> leftOutTribes = new HashSet<string>();
+
+        /// <summary>Tribes of the seed's mods that its Tribes option left out: locked, not unknown.</summary>
+        public static IEnumerable<string> LeftOutTribes => leftOutTribes;
+
+        /// <summary>Pack groups for the tracker: General, the vanilla clans the seed's tribes draw from (their own,
+        /// or shared: a Modded Only seed has no vanilla tribe but still their packs; 2026-11-24), then the
+        /// seed's other tribes.</summary>
+        public static IEnumerable<string> PackClans
+        {
+            get
+            {
+                // And the clans of this seed's other packs: those holding cards a tribe's pools reuse.
+                var drawn = new HashSet<string>(clanNames.Keys.SelectMany(Draws)
+                    .Concat(packs.Keys.Select(k => k.Split(':')).Where(p => p.Length >= 3).Select(p => p[1])));
+                // General, the vanilla clans, the seed's other tribes, then the mods' shared pool clans.
+                return VanillaClanNames.Keys.Prepend("General").Where(drawn.Contains)
+                    .Concat(clanNames.Keys.Where(c => !VanillaClanNames.ContainsKey(c) && drawn.Contains(c)))
+                    .Concat(drawn.Where(c => c != "General" && !clanNames.ContainsKey(c) && !VanillaClanNames.ContainsKey(c))
+                        .OrderBy(c => c, System.StringComparer.Ordinal))
+                    .Distinct();
+            }
+        }
+
+        /// <summary>The seed's tribes by ClassData name.</summary>
+        public static IEnumerable<string> SeedTribeClasses => clanNames.Keys;
         private static readonly string[] GoalText =
         {
             "win a run", "beat the True Final Boss", "beat the True Final Boss Overcranked",
         };
 
         private static string GoalDescription =>
-            GoalText[System.Math.Min(goal, 2)] + (clansRequired >= ClanNames.Count ? " with each clan" : $" with {clansRequired} of the {ClanNames.Count} clans");
+            GoalText[System.Math.Min(goal, 2)] + (clansRequired >= clanNames.Count ? " with each clan" : $" with {clansRequired} of the {clanNames.Count} clans");
 
         /// <summary>A won run (AP profile). trueWin: the True Final Boss was beaten.</summary>
         public static void RunWon(string clan, bool trueWin, bool overcranked)
@@ -503,7 +604,7 @@ namespace WildfrostArchipelago
                 done.Add(clan);
                 SaveSystem.SaveProgressData(GoalClansKey, done);
             }
-            string clans = string.Join(", ", done.Select(c => ClanNames.TryGetValue(c, out string n) ? n : c));
+            string clans = string.Join(", ", done.Select(c => clanNames.TryGetValue(c, out string n) ? n : c));
             client?.Log(counts
                 ? $"Goal ({GoalDescription}): {System.Math.Min(done.Count, clansRequired)}/{clansRequired} [{clans}]"
                 : $"This win doesn't count for the goal ({GoalDescription})");
@@ -515,7 +616,7 @@ namespace WildfrostArchipelago
         private static void CheckGoal(ArchipelagoClient client, bool quiet = false)
         {
             var done = SaveSystem.LoadProgressData(GoalClansKey, new List<string>());
-            if (ClanNames.Keys.Count(done.Contains) >= clansRequired) client.SendGoal(quiet);
+            if (clanNames.Keys.Count(done.Contains) >= clansRequired) client.SendGoal(quiet);
         }
 
         // Challenges are unchained: ChallengeSystem.OnEnable only activates challenges whose
@@ -560,14 +661,25 @@ namespace WildfrostArchipelago
                 .Select(p => p.Key.Substring("card:".Length))
                 .ToList();
 
+        // An extension's tribe has no game unlock to reuse, so tribe select hides it (GetLockedClasses) until its
+        // item arrives (the user's call, 2026-11-16).
         public static bool TribeLocked(string className) =>
-            (TribeUnlock.ContainsKey(className) || snowdwellersIsItem && className == "Basic") && !received.Contains("tribe:" + className);
+            leftOutTribes.Contains(className)
+            || (TribeUnlock.ContainsKey(className) || snowdwellersIsItem && className == "Basic"
+                || clanNames.ContainsKey(className) && !VanillaClanNames.ContainsKey(className))
+               && !received.Contains("tribe:" + className);
 
         /// <summary>Null when the lock isn't one of the tribe locks (then vanilla decides).</summary>
+        // Under AP no battle waits for a tribe (the user's call, 2026-11-25): every battle can come up in every
+        // run, as the apworld's logic expects. Seeds from before 0.5.0 keep the locks (the user's call, 2026-11-27):
+        // their logic waits for the tribe item, and opening the battles sooner put checks on the map that the
+        // Checks tab counted as out of logic (the user's 0.4.1 async on the 0.5.0 client).
         public static bool? BattleLocked(string challengeName) =>
             challengeName != null && TribeOfChallenge.TryGetValue(challengeName, out string tribe)
-                ? TribeLocked(tribe)
+                ? battleTribeLocks && TribeLocked(tribe)
                 : (bool?)null;
+
+        private static bool battleTribeLocks;
 
         // A pet with no unlock (Wolfie, Snoof) is always there, unless the seed has it as an item (from
         // 2026-11-02 every pet is one).

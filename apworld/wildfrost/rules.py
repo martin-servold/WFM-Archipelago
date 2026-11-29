@@ -1,76 +1,156 @@
 from __future__ import annotations
 
+import dataclasses
+import json
+from fractions import Fraction
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from rule_builder.rules import And, Has, HasAll, HasFromList, Or
+from rule_builder.rules import And, False_, Has, HasAll, HasFromList, Or, Rule, True_
 
-from .data import CARDS, ITEMS, LOCATIONS
-from .items import INK_PET, LOKI_PET, SNEEZLE_PET, SPIKE_PET, STORM_BELL, STORM_BELL_LEVELS, TRUE_FINAL_BELLS
-from .locations import CHALLENGE_REGION, CLANS, SUNBRINGER, VICTORY_ITEM, included, victory_location
+from .content import CARDS, DRAWS, ITEMS, LEADERS, LOCATIONS, START_DECKS, TRIBE_REUSES
+from .data import LOGIC
+from .groups import GROUPS
+from .items import STORM_BELL, STORM_BELL_LEVELS, TRUE_FINAL_BELLS, in_seed
+from .locations import BASE_CLANS, CLANS, VICTORY_ITEM, included, victory_location
 
 if TYPE_CHECKING:
     from .world import WildfrostWorld
 
 # "Win a run with tribe X" needs that tribe.
-CHALLENGE_TRIBE = {
-    "Challenge Charm 25": "Basic",
-    "Challenge Charm 26": "Magic",
-    "Challenge Charm 27": "Clunk",
-}
-# Challenges done with a tribe's own cards (decided by the user 2026-10-31): Ritual's sacrifice
-# cards and Summon 50 allies are Shademancer play, Add 10 Scrap a Clunkmaster run, and Block 10
-# hits with Clunkers uses Woodhead from the Snowdweller starting deck. Kill 15 with Shroom and Apply
-# 60 Shell use the Snowdweller leaders, who come with Shroom or Shell (decided by the user 2026-11-04).
-CHALLENGE_NEEDS_TRIBE = {
-    "Challenge Event 2": "Basic",
-    "Challenge Item 5": "Basic",
-    "Challenge Item 4": "Basic",
-    "Challenge Charm 8": "Basic",  # One Punch: the Scrappy Sword is a Snowdweller starting card
-    "Challenge Charm 6": "Magic",
-    "Challenge Companion 5": "Magic",
-    "Challenge Companion 6": "Clunk",
-    # New Challenges (the user's calls, 2026-11-08).
-    "ap:junk": "Clunk",
-    "ap:haze": "Clunk",
-    "ap:overburn": "Magic",
-}
-# ...and that clan's cards. One Punch is the Frost Guardian with a Scrappy Sword, a Snowdweller
-# starting card, so it needs a Snowdweller win.
-WIN_WITH_CLAN = {**CHALLENGE_TRIBE, "Challenge Charm 8": "Basic"}
+def rule_tribes(rule) -> set[str]:
+    """
+    The tribes a challenge's rule needs outright: a top-level ["tribe", X], or ["clan_kit", {"clan": X}],
+    alone or within an "and". For Reverse's stretch and for tests; the rule itself checks them.
+    """
+    if not rule:
+        return set()
+    if rule[0] == "tribe":
+        return {rule[1]}
+    if rule[0] == "clan_kit" and rule[1].get("clan"):
+        return {rule[1]["clan"]}
+    if rule[0] == "and":
+        return set().union(*(rule_tribes(child) for child in rule[1]))
+    return set()
+
+
+def challenge_region(info: dict) -> str:
+    """Where a challenge can first be completed: an extension's names its own."""
+    return info.get("region", "Area 1")
 
 
 def required_tribes(key: str, info: dict) -> set[str]:
     """Tribe items a location needs."""
     if not key.startswith("battle:"):
-        tribe = CHALLENGE_TRIBE.get(info["internal"]) or CHALLENGE_NEEDS_TRIBE.get(info["internal"])
-        return {tribe} if tribe else set()
-    # A battle check is won while playing run_tribe. Some battles also only appear once a tribe is
-    # unlocked: vanilla locks them behind the tribe challenges (BattleLockData), and the client
-    # re-links each lock to the tribe item.
-    return {t for t in (info["run_tribe"], info["tribe"]) if t in CLANS}
+        return rule_tribes(info.get("rule"))
+    # A battle check is won while playing run_tribe. Vanilla's tribe locks on battles (BattleLockData) are
+    # gone under AP (the user's call, 2026-11-25): the client lets every battle come up in every run.
+    return {info["run_tribe"]} & set(CLANS)
 
 
-# Storm bell levels (items.STORM_BELL_LEVELS): each one adds 2 storm points, so the 5th
-# (items.TRUE_FINAL_BELLS) reaches the True Final Boss's 10; the 11th unlocks Overcrank.
-
-
-# Deck strength (decided by the user 2026-10-30). Fights 1-5 of a run (map tiers 0-4: two battles,
-# the first boss, two battles) need no cards. From the second boss (tier 5) on, a run needs some of
-# its clan's cards; the True Final Boss and Overcrank need more, plus the bell levels. Counted in
-# packs a run of that clan can draw from: General ones and the clan's own.
-NO_CARDS_UP_TO_TIER = 4
-
-
+# Kits, storm bell steps, goals, forcing and Reverse are the base file's "logic" section (PLAN.md §10,
+# phase 3); the numbers were decided with the user between 2026-10-30 and 2026-11-16 (PLAN.md §5-§7).
+# A kit is (companion packs, item packs, charms) alternatives, counted in what a run of its clan draws
+# from: General packs and charms and the clan's own.
+STORM = LOGIC["storm_bells"]
+POINTS_PER_LEVEL = STORM["points_per_level"]
+TRUE_FINAL_POINTS = STORM["true_final_points"]  # vanilla's StormBellManager.TrueFinalBossPointThreshold
+OVERCRANK_POINTS = STORM["overcrank_points"]
+KITS = {name: tuple((a.get("companions", 0), a.get("items", 0), a.get("charms", 0)) for a in alternatives)
+        for name, alternatives in LOGIC["kits"].items()}
+# Fights before this map tier (the first boss and the battles around it) need no cards.
+CARDS_FROM_TIER = LOGIC["battles"]["cards_from_tier"]
+# Charms are items one by one (2026-11-02); where logic counts a pack, it may count this many charms.
+CHARMS_PER_PACK = LOGIC["charms_per_pack"]
 PACK_KINDS = ("Companion", "Item", "Charm")
-# Charms are items one by one (2026-11-02); where logic used to count a charm pack it counts this many.
-CHARMS_PER_PACK = 3
 
 
 def clan_packs(clan: str, kind: str) -> list[str]:
-    """What a run of this clan draws from (General and its own): packs of a kind, or (Charm) charms."""
-    return [name for _, name, _, info in ITEMS if info.get("clan") in ("General", clan) and
+    """
+    What a run of this clan draws from (General and its own, and for an extension's tribe the clans whose pools
+    it shares; content.DRAWS): packs of a kind, or (Charm) charms. Cards an extension's own pools reuse from other
+    clans count through DrawnCount instead (the user's calls, 2026-11-27).
+    """
+    pools = DRAWS.get(clan, ("General", clan))
+    return [name for _, name, _, info in ITEMS if info.get("clan") in pools and
             (info["kind"] == "Charm" if kind == "Charm" else info["kind"] == "Pack" and info["card_kind"] == kind)]
+
+
+def drawn_weights(world: WildfrostWorld, tribe: str, kind: str) -> dict[str, Fraction]:
+    """
+    What each item of a kind (Companion or Item packs, "" both, or Charm) is worth to a tribe's runs, in packs:
+    1 for the clans it draws, and for a tribe whose pools reuse other clans' cards (content.TRIBE_REUSES) the share
+    of a pack's cards it can be offered (a Snowdweller pack holding one of its three cards is a third), and a charm
+    of those cards whole (the user's calls, 2026-11-27). Packs are dealt before the rules are set.
+    """
+    draws = set(DRAWS.get(tribe, ("General", tribe)))
+    reuses = TRIBE_REUSES.get(tribe, frozenset())
+    weights: dict[str, Fraction] = {}
+    if kind == "Charm":
+        for key, name, _, info in ITEMS:
+            if info["kind"] == "Charm" and in_seed(world, name) and (
+                    info["clan"] in draws or "card:" + key.split(":", 2)[2] in reuses):
+                weights[name] = Fraction(1)
+        return weights
+    kinds = ("Companion", "Item") if kind == "" else (kind,)
+    for key, cards in world.pack_contents.items():
+        _, clan, card_kind = key.split(":", 3)[:3]
+        if card_kind not in kinds or not cards:
+            continue
+        shared = len(cards) if clan in draws else sum(1 for card in cards if card in reuses)
+        if shared:
+            weights[ITEM_NAME_BY_KEY[key]] = Fraction(shared, len(cards))
+    return weights
+
+
+@dataclasses.dataclass()
+class DrawnCount(Rule["WildfrostWorld"], game="Wildfrost"):
+    """
+    At least `count` packs' worth of a kind for a tribe's runs (drawn_weights): for a tribe whose pools reuse other
+    clans' cards, where a pack counts by the share of its cards the tribe can be offered. Other tribes use a plain
+    HasFromList of their clans' packs, which counts the same.
+    """
+
+    tribe: str
+    kind: str
+    count: int = 1
+
+    def _instantiate(self, world: WildfrostWorld) -> Rule.Resolved:
+        if self.count <= 0:
+            return True_().resolve(world)
+        weights = drawn_weights(world, self.tribe, self.kind)
+        if sum(weights.values()) < self.count:
+            return False_().resolve(world)
+        return self.Resolved(tuple(sorted(weights.items())), count=self.count, player=world.player,
+                             caching_enabled=getattr(world, "rule_caching_enabled", False))
+
+    class Resolved(Rule.Resolved):
+        weights: tuple[tuple[str, Fraction], ...]
+        count: int = 1
+
+        def _evaluate(self, state) -> bool:
+            have = state.prog_items[self.player]
+            found = Fraction(0)
+            for name, weight in self.weights:
+                if have[name]:
+                    found += weight
+                    if found >= self.count:
+                        return True
+            return False
+
+        def item_dependencies(self) -> dict[str, set[int]]:
+            return {name: {id(self)} for name, _ in self.weights}
+
+        def __str__(self) -> str:
+            return f"Has {self.count} packs' worth from ({', '.join(f'{n} x{w}' for n, w in self.weights)})"
+
+
+def drawn(clan: str, kind: str, count: int):
+    """`count` of a clan's packs of a kind ("" companion and item packs together, or Charm), as its runs draw them."""
+    if clan in TRIBE_REUSES:
+        return DrawnCount(clan, kind, count)
+    pool = clan_packs(clan, "Companion") + clan_packs(clan, "Item") if kind == "" else clan_packs(clan, kind)
+    return HasFromList(*pool, count=count)
 
 
 def packs(clan: str, companions: int, items: int, charms: int, extra: int = 0):
@@ -78,80 +158,95 @@ def packs(clan: str, companions: int, items: int, charms: int, extra: int = 0):
     Companion and item packs and charms, plus `extra` more: each one more companion or item pack, or
     CHARMS_PER_PACK more charms (so one charm doesn't stand in for a pack).
     """
-    rules = [HasFromList(*clan_packs(clan, kind), count=n) for kind, n in zip(PACK_KINDS, (companions, items, charms)) if n]
+    rules = [drawn(clan, kind, n) for kind, n in zip(PACK_KINDS, (companions, items, charms)) if n]
     if extra:
-        card_packs = clan_packs(clan, "Companion") + clan_packs(clan, "Item")
         ways = []
         for in_packs in range(extra + 1):
-            way = [HasFromList(*card_packs, count=companions + items + in_packs)]
+            way = [drawn(clan, "", companions + items + in_packs)]
             in_charms = charms + CHARMS_PER_PACK * (extra - in_packs)
             if in_charms:
-                way.append(HasFromList(*clan_packs(clan, "Charm"), count=in_charms))
+                way.append(drawn(clan, "Charm", in_charms))
             ways.append(And(*way) if len(way) > 1 else way[0])
         rules.append(Or(*ways))
     return And(*rules) if len(rules) > 1 else rules[0]
 
 
-# Force Storm Bells Up To makes every run harder, so logic adds one pack of any kind to the win kits,
-# and one more at 22 (Overcrank), as Force Storm Bells and Force Overcrank each did (decided by the
-# user 2026-11-02; the two became one option 2026-11-06, and logic stays at that, the user's call).
-OVERCRANK_POINTS = 22
+def step_value(steps: list, points: int) -> int:
+    """A ramp's value at these storm points: the last step whose "from_points" they reach (0 before the first)."""
+    return max((step["extra"] for step in steps if points >= step["from_points"]), default=0)
 
 
 def forced_extra(world: WildfrostWorld) -> int:
-    points = world.options.force_storm_bells_up_to.value
-    return int(points > 0) + int(points >= OVERCRANK_POINTS)
+    """
+    Force Storm Bells Up To makes every run harder, so logic adds packs of any kind to the win kits
+    (logic "forced_extra": one when forcing, two at Overcrank; the user's calls 2026-11-02 and 11-06).
+    """
+    return step_value(LOGIC["forced_extra"], world.options.force_storm_bells_up_to.value)
 
 
-# The client's forcing ramp (bell_kits) asks more of the higher levels, so forcing never holds a run to
-# bells its packs can't carry: none at 2 storm points, one pack at 4-12, two from 14 on, Overcrank
-# included (decided by the user 2026-11-06). Logic doesn't follow it (forced_extra).
 def forced_pack_extra(points: int) -> int:
-    return 0 if points <= 2 else 1 if points <= 12 else 2
+    """The client's forcing ramp (logic "forcing"): the extra packs a run needs before bells up to these points are forced."""
+    return step_value(LOGIC["forcing"]["extra"], points)
 
 
-# Each win kit as (companion packs, item packs, charms) alternatives; the charm counts were packs
-# times CHARMS_PER_PACK (decided by the user 2026-11-02). The client gets them too (bell_kits), to
-# force only the bells a run's packs can carry.
-FINAL_BOSS_PACKS = ((1, 1, 0), (1, 0, 6))  # a companion pack, and an item pack or six charms
-TRUE_FINAL_PACKS = ((2, 2, 3),)
-OVERCRANK_PACKS = ((2, 3, 6),)
-
-
-def kit_packs(clan: str, alternatives, extra: int):
-    rules = [packs(clan, *counts, extra) for counts in alternatives]
+def kit(name: str, clan: str, extra: int = 0):
+    """A kit's packs for a run of that clan, plus the forced extra."""
+    rules = [packs(clan, *counts, extra) for counts in KITS[name]]
     return Or(*rules) if len(rules) > 1 else rules[0]
 
 
+def bells_for(points: int, world: WildfrostWorld | None = None) -> int:
+    """
+    The Progressive Storm Bells that reach these storm points. Overcrank takes every level; anything up to
+    the True Final Boss's threshold is held to it (world.true_final_points: lower when an extension removes
+    so many storm bells that 10 can't be reached, the user's call 2026-11-15).
+    """
+    if points >= OVERCRANK_POINTS:
+        return STORM_BELL_LEVELS
+    if world is not None and points >= TRUE_FINAL_POINTS:
+        return world.true_final_bells + -(-(points - TRUE_FINAL_POINTS) // POINTS_PER_LEVEL)
+    return -(-points // POINTS_PER_LEVEL)
+
+
+def kit_with_bells(name: str, clan: str, extra: int, bells: int):
+    return both(kit(name, clan, extra), Has(STORM_BELL, bells) if bells else None)
+
+
 def final_boss_kit(clan: str, extra: int = 0):
-    return kit_packs(clan, FINAL_BOSS_PACKS, extra)
+    return kit(LOGIC["battles"]["kit"], clan, extra)
 
 
-def true_final_kit(clan: str, extra: int = 0):
-    return And(kit_packs(clan, TRUE_FINAL_PACKS, extra), Has(STORM_BELL, TRUE_FINAL_BELLS))
+def true_final_kit(clan: str, extra: int = 0, bells: int = TRUE_FINAL_BELLS):
+    """The True Final Boss fight: its kit and the bells that reach it (world.true_final_bells)."""
+    return kit_with_bells(LOGIC["battles"]["true_final_kit"], clan, extra, bells)
 
 
-def overcrank_kit(clan: str, extra: int = 0):
-    return And(kit_packs(clan, OVERCRANK_PACKS, extra), Has(STORM_BELL, STORM_BELL_LEVELS))
+def goal_kit(world: WildfrostWorld, clan: str, extra: int):
+    """A win for the goal: its kit, and the bells for its storm points (logic "goals")."""
+    goal = LOGIC["goals"][world.options.goal.current_key]
+    return kit_with_bells(goal["kit"], clan, extra, bells_for(goal["storm_points"], world))
 
 
-def bell_kits() -> list:
+def bell_kits(true_final_bells: int = TRUE_FINAL_BELLS) -> list:
     """
     For slot_data: the most bell levels each kit carries, and its packs. Force Storm Bells Up To only
-    forces the bells a run's clan has the packs for (decided by the user 2026-11-02): levels 1-4 (up
-    to 8 storm points) take the Final Boss kit, level 5 (10, the True Final Boss) its kit, and levels
-    6-11 (12 to 20 storm points, then Overcrank) the Overcranked one, each plus its level's forced
-    extra (forced_pack_extra). Logic can't follow forced bells itself, since a requirement can't grow
-    as items arrive.
+    forces the bells a run's clan has the packs for (decided by the user 2026-11-02): each level takes the
+    kit for its storm points (logic "forcing"), plus its forced extra (forced_pack_extra). Logic can't
+    follow forced bells itself, since a requirement can't grow as items arrive.
+    true_final_bells (world.true_final_bells): when an extension's removals lower the True Final Boss
+    threshold, the level that reaches it takes its kit, and the kits above move down with it; the
+    forced extra stays on the level's own storm points.
     """
-    def alternatives(kit, extra):
+    shift = POINTS_PER_LEVEL * (TRUE_FINAL_BELLS - true_final_bells)
+    def alternatives(counts, extra):
         # The forced extra as in packs(): each one more companion or item pack, or that many charms.
-        return [{"Companion": c, "Item": i, "Charm": ch, "extra": extra, "charms_per_pack": CHARMS_PER_PACK} for c, i, ch in kit]
+        return [{"Companion": c, "Item": i, "Charm": ch, "extra": extra, "charms_per_pack": CHARMS_PER_PACK} for c, i, ch in counts]
 
     kits = []
     for level in range(1, STORM_BELL_LEVELS + 1):
-        kit = FINAL_BOSS_PACKS if level < TRUE_FINAL_BELLS else TRUE_FINAL_PACKS if level == TRUE_FINAL_BELLS else OVERCRANK_PACKS
-        entry = alternatives(kit, forced_pack_extra(2 * level))
+        points = POINTS_PER_LEVEL * level
+        name = next(step["kit"] for step in LOGIC["forcing"]["kits"] if min(points + shift, OVERCRANK_POINTS) <= step["up_to_points"])
+        entry = alternatives(KITS[name], forced_pack_extra(points))
         if kits and kits[-1][1] == entry:
             kits[-1][0] = level  # same packs as the level below: one kit carries both
         else:
@@ -159,24 +254,12 @@ def bell_kits() -> list:
     return kits
 
 
-GOAL_KIT = {0: final_boss_kit, 1: true_final_kit, 2: overcrank_kit}
-
-
 # Reverse Storm Bells (designed with the user 2026-11-05): runs start Overcranked and each
-# Progressive Storm Bell lowers the floor a step. Packs a run needs to get through each stretch,
-# by bells received (0 = Overcranked, then 20, 18, ... 2 storm points, and 11 = no bells). A pack
-# is a companion or item pack, or CHARMS_PER_PACK charms. Placeholder numbers, to tune from
-# playtests (the client's "Run summary" log line); later split into companions, items and charms.
-# Moved to the 11 even steps on 2026-11-06 by storm points: 12-20 take the old Overcranked column
-# (the first playtests found 10 easy and Overcranked not much harder), 10 down to 0 the old ones.
-REVERSE_PACKS = {
-    #                 OC  20  18  16  14  12  10   8   6   4   2   0
-    "Area 1 fights": (0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0),
-    "Area 1 boss":   (2,  2,  2,  2,  2,  2,  2,  1,  1,  0,  0,  0),
-    "Area 2":        (4,  4,  4,  4,  4,  4,  4,  3,  2,  1,  1,  1),
-    "Area 3":        (6,  6,  6,  6,  5,  5,  5,  4,  3,  3,  2,  2),
-}
-assert all(len(row) == STORM_BELL_LEVELS + 1 for row in REVERSE_PACKS.values())
+# Progressive Storm Bell lowers the floor a step. Logic "reverse.stretches": the packs a run needs to get
+# through each stretch, by bells received (0 = Overcranked, then 20, 18, ... 2 storm points, and every
+# bell = none). A pack is a companion or item pack, or CHARMS_PER_PACK charms. Placeholder numbers, to
+# tune from playtests (the client's "Run summary" log line).
+REVERSE_PACKS = LOGIC["reverse"]["stretches"]
 
 
 def reverse(world: WildfrostWorld) -> bool:
@@ -199,7 +282,7 @@ def reverse_kit(clan: str, stretch: str):
 
 def reverse_true_final_kit(clan: str):
     """A no-bell run (every bell step), with the True Final Boss kit."""
-    return And(kit_packs(clan, TRUE_FINAL_PACKS, 0), Has(STORM_BELL, STORM_BELL_LEVELS))
+    return kit_with_bells(LOGIC["reverse"]["true_final_kit"], clan, 0, STORM_BELL_LEVELS)
 
 
 def reverse_stretch(area: int, tier: int) -> str:
@@ -219,94 +302,77 @@ def both(*rules):
     return None if not rules else rules[0] if len(rules) == 1 else And(*rules)
 
 
-def battle_kit(info: dict, extra: int):
+def battle_kit(info: dict, extra: int, tf_bells: int = TRUE_FINAL_BELLS):
     if info.get("true_final"):
-        return true_final_kit(info["run_tribe"], extra)
-    return final_boss_kit(info["run_tribe"], extra) if info["tier"] > NO_CARDS_UP_TO_TIER else None
+        return true_final_kit(info["run_tribe"], extra, tf_bells)
+    return final_boss_kit(info["run_tribe"], extra) if info["tier"] >= CARDS_FROM_TIER else None
 
 
-def any_clan(kit):
-    """A challenge any clan can do, with that clan's tribe item."""
-    return Or(*(both(tribe_rule({clan}), kit(clan)) for clan in CLANS))
+def any_clan(kit, clans=BASE_CLANS):
+    """A challenge any clan (of the slot's tribes, WildfrostWorld.tribes) can do, with that clan's tribe item."""
+    return Or(*(both(tribe_rule({clan}), kit(clan)) for clan in clans))
 
 
-def battle_rule(key: str, info: dict, extra: int, reversed_bells: bool = False):
+def battle_rule(key: str, info: dict, extra: int, reversed_bells: bool = False, tf_bells: int = TRUE_FINAL_BELLS):
     if reversed_bells:
         clan = info["run_tribe"]
         kit = reverse_true_final_kit(clan) if info.get("true_final") else reverse_kit(clan, reverse_stretch(info["area"], info["tier"]))
         return both(tribe_rule(required_tribes(key, info)), kit)
-    return both(tribe_rule(required_tribes(key, info)), battle_kit(info, extra))
-
-
-def companion_and_item_pack(clan: str):
-    return packs(clan, 1, 1, 0)
-
-
-# Challenges that need a companion pack and an item pack in the run's clan (decided by the user 2026-11-02).
-NEEDS_COMPANION_AND_ITEM = ("Challenge Charm 22", "Challenge Charm 12")  # Beastmaster, Long Live the King
-
-
-def two_companions_and_one_more(clan: str):
-    """Two companion packs, and an item pack or CHARMS_PER_PACK charms."""
-    return Or(packs(clan, 2, 1, 0), packs(clan, 2, 0, CHARMS_PER_PACK))
+    return both(tribe_rule(required_tribes(key, info)), battle_kit(info, extra, tf_bells))
 
 
 def card_packs(clan: str, count: int):
     """Companion and item packs together."""
-    return HasFromList(*(clan_packs(clan, "Companion") + clan_packs(clan, "Item")), count=count)
+    return drawn(clan, "", count)
 
 
-# New Challenges that take the second boss's kit (the Final Boss kit's packs, from map tier 5 on).
-AREA_2_KITS = ("ap:shade_sculptor",)
+def uses_area_kit(info: dict) -> bool:
+    """Whether the rule takes its area's kit itself, for a set clan ("clan_kit" with "area_kit")."""
+    return '"area_kit": true' in json.dumps(info.get("rule"))
 
 
-def challenge_kit(info: dict, extra: int, reversed_bells: bool = False):
-    if reversed_bells:
-        return reverse_challenge_kit(info)
-    internal = info["internal"]
-    # New Challenges whose packs must be one clan's, with its kit (the user's calls, 2026-11-08).
-    if internal == "ap:charm_merchant":  # the merchant sells charmed cards: 4 card packs and 6 charms
-        return any_clan(lambda clan: And(card_packs(clan, 4), packs(clan, 0, 0, 6)))
-    if internal == "ap:charms_on_card":  # 4+ charms on a card: 6 charms, past the second boss
-        return any_clan(lambda clan: And(final_boss_kit(clan, extra), packs(clan, 0, 0, 6)))
-    if internal == "ap:curse_charmed":  # a companion or item pack to be offered cursed cards from
-        return any_clan(lambda clan: card_packs(clan, 1))
-    if internal in AREA_2_KITS:
-        return any_clan(lambda clan: final_boss_kit(clan, extra))
-    if info["internal"] == SUNBRINGER:  # the True Final Boss, with any clan
-        return any_clan(lambda clan: true_final_kit(clan, extra))
-    if info["internal"] in NEEDS_COMPANION_AND_ITEM:
-        return any_clan(companion_and_item_pack)
-    if info["internal"] == "Challenge Pet 5":  # 6x Kill Combo (decided by the user 2026-11-02)
-        return any_clan(two_companions_and_one_more)
-    if info["internal"] == "Challenge Pet 3":  # Buy 5 discounted items (decided by the user 2026-11-02)
-        return any_clan(lambda clan: packs(clan, 0, 2 + extra, 0))
-    if info["internal"] == "Challenge Companion 1":  # Equip 10 Charms: a single charm (decided by the user 2026-11-02)
-        return any_clan(lambda clan: packs(clan, 0, 0, 1))
-    if info["internal"] == "Challenge Charm 10":  # High Roller, buy 3 charms in one shop: 4 charms (the user's call, 2026-11-13)
-        return any_clan(lambda clan: packs(clan, 0, 0, 4))
-    # The Area 3 challenges need a won run (or the Final Boss); the "win with tribe X" ones with that tribe.
-    if CHALLENGE_REGION.get(info["internal"]) != "Area 3":
+def area_kit(region: str, clan: str, extra: int, tf_bells: int = TRUE_FINAL_BELLS, true_final: bool = False):
+    """
+    What a run of a clan needs to do a challenge in that region (logic "regions"; the user's calls,
+    2026-11-16): Area 1 nothing; Area 2 the Final Boss kit, which Area 2's battles need (only when a rule
+    asks, "area_kit"); Area 3 a won run, the Final Boss kit; Area 4 the True Final Boss kit's packs. A
+    challenge that is the True Final Boss fight itself ("true_final": Sunbringer) needs its bells too.
+    """
+    name = LOGIC["regions"].get(region)
+    if name is None:
         return None
-    clan = WIN_WITH_CLAN.get(info["internal"])
-    return final_boss_kit(clan, extra) if clan else any_clan(lambda clan: final_boss_kit(clan, extra))
+    return kit_with_bells(name, clan, extra, tf_bells if true_final else 0)
 
 
-def reverse_challenge_kit(info: dict):
+def challenge_kit(info: dict, extra: int, reversed_bells: bool = False, tf_bells: int = TRUE_FINAL_BELLS,
+                  clans=BASE_CLANS):
+    """
+    A challenge's area kit, any clan: Area 3 and 4 always (area_kit), unless its rule takes it for a set
+    clan. Its own needs (cards, packs, tribes) are its rule (CardRules.extension_rule).
+    """
+    if reversed_bells:
+        return reverse_challenge_kit(info, clans)
+    region = challenge_region(info)
+    if region not in ("Area 3", "Area 4") or uses_area_kit(info):
+        return None
+    return any_clan(lambda clan: area_kit(region, clan, extra, tf_bells, bool(info.get("true_final"))), clans)
+
+
+def reverse_challenge_kit(info: dict, clans=BASE_CLANS):
     """
     Reverse Storm Bells: the normal pack needs (without the forced extra), plus getting as far as
     the challenge's area at the run's bells. The win challenges take the Area 3 stretch.
     """
-    internal = info["internal"]
-    if internal == SUNBRINGER:
-        return any_clan(reverse_true_final_kit)
-    base = challenge_kit(info, 0)
-    region = CHALLENGE_REGION.get(internal, "Area 1")
+    if info.get("true_final"):
+        return any_clan(reverse_true_final_kit, clans)
+    base = challenge_kit(info, 0, clans=clans)
+    region = challenge_region(info)
     if region == "Area 1":
         return base
-    stretch = "Area 3" if region == "Area 3" else "Area 2"
-    clan = WIN_WITH_CLAN.get(internal) or CHALLENGE_NEEDS_TRIBE.get(internal)
-    reach = reverse_kit(clan, stretch) if clan else any_clan(lambda c: reverse_kit(c, stretch))
+    stretch = "Area 3" if region in ("Area 3", "Area 4") else "Area 2"
+    tribes = sorted(rule_tribes(info.get("rule")))
+    clan = tribes[0] if len(tribes) == 1 else None
+    reach = reverse_kit(clan, stretch) if clan else any_clan(lambda c: reverse_kit(c, stretch), clans)
     return both(base, reach)
 
 
@@ -314,137 +380,271 @@ def reverse_challenge_kit(info: dict):
 # is in logic with the pack holding it this seed, and a run of its clan (the tribe item for
 # Shademancer and Clunkmaster cards). Clunkers are the pool cards of the game's Clunker type.
 CLAN_OF_CARD = {key.removeprefix("card:"): info["clan"] for key, _, info in CARDS}
-CLUNKERS = ("Bitebox", "Blingo", "Bonfire", "Heartforge", "HeartmistStation", "Joob", "Junkmuncher", "Krono",
-            "Madness", "MegaMimik", "Mimik", "MobileCampfire", "OhNo", "PepperFlag", "Peppermaton", "Plinker",
-            "PomDispenser", "Shroominator", "Shroomine", "ShroomLauncher", "Snowcracker", "SpiceSparklers",
-            "TotemOfTheGoat", "Vimifier", "Vox", "ZoomlinNest")
-SHELL_CARDS = ("Kernel", "Shelly", "ShellShield", "Shellbo")
-FRENZY_CARDS = ("Bumblebee", "TinyTyko", "Timmy")  # Blaze Bom, Tiny Tyko, Mini Mika
-BLOCK_CARDS = ("IceDice", "Blunky")
-SACRIFICE_CARDS = ("SnufferMask", "SnowMaul", "ZapOrb", "TailsFive", "TheBaker", "Boggler")  # Snuffer Mask, Yeti Skull, Azul Skull, Chikichi, The Baker, Groff
-TEETH_CARDS = ("SharkTooth", "TigrisMask", "Kokonut", "Tusk")  # Tiger Skull, Tigris Mask, Taiga, Tusk
-DEMONIZE_CARDS = ("CardUpgradeDemonize", "Demonheart", "Dimona", "TotemOfTheGoat")  # Goat Charm, Demonheart, Dimona, Totem of the Goat
-SHROOM_CARDS = ("Shroominator", "Fulbert", "Fungoose", "Wort", "HongosHammer", "SporePack", "ShroomLauncher")
-# New Challenges (the user's lists, 2026-11-08).
-SPICE_CARDS = ("PepperFlag", "Pyra", "SpiceStones", "Peppereaper", "Pimento", "DragonflamePepper")
-HAZE_CARDS = ("Voodoo", "HazeBlaze", "FoggyBrew")  # Hazeblazer, Haze Keg, Foggy Brew
-# The storm bells some New Challenges ring (cursed crowns, Gobblers, Gunk Fruit, ...) cost at most the
-# first Progressive Storm Bell's 2 points (the user's call, 2026-11-08). Reverse runs start with every bell.
-BELL_CHALLENGES = ("ap:cursed_crowns", "ap:injure", "ap:curse_charmed", "ap:gobblers", "ap:gunk_boss",
-                   "ap:full_price_crown")
+# The groups live in groups.py, where extensions can add to them (PLAN.md §10).
+CLUNKERS = GROUPS["clunkers"]
+SHELL_CARDS = GROUPS["shell"]
+FRENZY_CARDS = GROUPS["frenzy"]
+BLOCK_CARDS = GROUPS["block"]
+SACRIFICE_CARDS = GROUPS["sacrifice"]
+TEETH_CARDS = GROUPS["teeth"]
+SHROOM_CARDS = GROUPS["shroom"]
+SPICE_CARDS = GROUPS["spice"]
+# Each challenge's needs are its row's "rule" in base.wildfrost.json (PLAN.md §10, phase 2).
+
+
+class Impossible(Exception):
+    """A rule needs a card this seed doesn't have (an extension removed it, PLAN.md §10)."""
 
 
 class CardRules:
+    """
+    Card needs. A card is in logic with the pack holding it this seed; one that isn't in this seed (an
+    extension removed it, or it's from an extension the slot didn't pick) raises Impossible, and the
+    "any of" helpers drop such alternatives (either), raising only when none is left.
+    """
+
+    def seed_item(self, key: str) -> str:
+        """An item a rule names, by name; Impossible when this slot's pool doesn't have it."""
+        name = ITEM_NAME_BY_KEY[key]
+        if not in_seed(self.world, name):
+            raise Impossible(name)
+        return name
+
     def __init__(self, world: WildfrostWorld):
         pack_names = {key: name for key, name, _, _ in ITEMS}
+        self.world = world
+        self.clans = tuple(getattr(world, "tribes", BASE_CLANS))
         self.extra = forced_extra(world)
         self.reversed = reverse(world)
         self.pack_of = {card.removeprefix("card:"): pack_names[pack]
                         for pack, cards in world.pack_contents.items() for card in cards}
-        # A charm is its own item.
-        self.pack_of.update({info["card"].removeprefix("card:"): name for _, name, _, info in ITEMS if info["kind"] == "Charm"})
+        # A charm is its own item: those of this slot's game that no extension removes.
+        # A clan no tribe here draws has none; one in only for reused cards has just those (items.in_seed).
+        self.pack_of.update({info["card"].removeprefix("card:"): name for _, name, _, info in ITEMS
+                             if info["kind"] == "Charm" and in_seed(world, name)})
+
+    @staticmethod
+    def either(*alternatives):
+        """Any of these (rules, or callables making one); impossible ones are dropped."""
+        rules = []
+        for alternative in alternatives:
+            try:
+                rules.append(alternative() if callable(alternative) and not isinstance(alternative, Rule) else alternative)
+            except Impossible:
+                pass
+        if not rules:
+            raise Impossible("no alternative left")
+        if any(rule is None for rule in rules):  # one alternative needs nothing
+            return None
+        return rules[0] if len(rules) == 1 else Or(*rules)
+
+    def bell(self, bell: str):
+        """
+        A run that can ring this storm bell: enough Progressive Storm Bells for its points (each raises
+        the limit by POINTS_PER_LEVEL; Reverse runs start with every bell). Impossible if this seed lacks the bell.
+        """
+        points = self.world.bell_points.get(bell)
+        if points is None:
+            raise Impossible(bell)
+        return None if self.reversed else Has(STORM_BELL, max(1, -(-points // POINTS_PER_LEVEL)))
+
+    def drawn_by(self, cards) -> Rule | None:
+        """
+        A run that can be offered these cards: for each, a tribe of the slot that draws its clan's pools
+        (content.DRAWS; the user's call, 2026-11-16: Terraria Aliens draws Clunkmaster cards) or whose own pools
+        reuse it (content.TRIBE_REUSES, 2026-11-27). A card every tribe of the slot can draw (General's, in most
+        seeds) needs no tribe: the starting tribe does.
+        """
+        needed: dict[tuple, None] = {}
+        for card in sorted(cards):
+            clan = CLAN_OF_CARD[card]
+            runners = tuple(t for t in self.clans if clan in DRAWS.get(t, ("General", t))
+                            or "card:" + card in TRIBE_REUSES.get(t, ()))
+            if not runners:
+                raise Impossible(f"a tribe offered {card}")
+            if len(runners) < len(self.clans):
+                needed[runners] = None
+        return both(*(Or(*(tribe_rule({t}) for t in r)) if len(r) > 1 else tribe_rule({r[0]}) for r in needed))
 
     def card(self, card: str):
-        return both(tribe_rule({CLAN_OF_CARD[card]}), Has(self.pack_of[card]))
+        if card not in self.pack_of:
+            raise Impossible(card)
+        return both(self.drawn_by({card}), Has(self.pack_of[card]))
+
+    def members(self, cards, clans=None) -> list:
+        """
+        A group's members this seed: its cards with a pack (removed ones and those from an extension this
+        slot didn't pick are skipped) and its tribes ("tribe:<clan>": a clan whose leaders do it).
+        """
+        return [c for c in cards if c.startswith("tribe:") and c[6:] in self.clans
+                or c in self.pack_of and (clans is None or CLAN_OF_CARD[c] in clans)]
+
+    def member(self, member: str):
+        return Has(CLANS[member[6:]]) if member.startswith("tribe:") else self.card(member)
 
     def any_of(self, cards, clans=None):
-        cards = [c for c in cards if clans is None or CLAN_OF_CARD[c] in clans]
-        return Or(*(self.card(c) for c in cards)) if len(cards) > 1 else self.card(cards[0])
+        members = self.members(cards, clans)
+        if not members:
+            raise Impossible("none of the cards")
+        return Or(*(self.member(c) for c in members)) if len(members) > 1 else self.member(members[0])
 
     def all_of(self, *cards):
         """Every one of these cards: their packs (one pack can hold several) and their clans."""
-        tribes = tribe_rule({CLAN_OF_CARD[c] for c in cards})
+        missing = [c for c in cards if c not in self.pack_of]
+        if missing:
+            raise Impossible(", ".join(missing))
+        tribes = self.drawn_by(set(cards))
         packs = sorted({self.pack_of[c] for c in cards})
         return both(tribes, HasAll(*packs) if len(packs) > 1 else Has(packs[0]))
 
     def two_of(self, cards):
         """Two different cards: their packs (one pack can hold both) and their clans."""
-        return Or(*(self.all_of(a, b) for a, b in combinations(cards, 2)))
+        members = self.members(cards)
+        if len(members) < 2:
+            raise Impossible("fewer than two of the cards")
+
+        def pair(a: str, b: str):
+            tribes = [m for m in (a, b) if m.startswith("tribe:")]
+            rest = [m for m in (a, b) if not m.startswith("tribe:")]
+            return both(*(self.member(t) for t in tribes), self.all_of(*rest) if rest else None)
+        return Or(*(pair(a, b) for a, b in combinations(members, 2)))
 
     def with_any(self, card: str, partners):
         """A card together with any one of the partners."""
-        return Or(*(self.all_of(card, p) for p in partners))
+        return self.either(*(lambda p=p: self.all_of(card, p) for p in partners))
 
-    def big_hitter(self):
-        # 50 damage in one hit (decided by the user 2026-11-02): Pepper Flag with a spice source,
-        # Chikichi with Monch or Devicro, or Chompom with a shell source.
-        return Or(self.with_any("PepperFlag", ("Pyra", "SpiceStones", "Peppereaper")),
-                  self.with_any("TailsFive", ("Monch", "Reaper")),
-                  self.with_any("Chompom", SHELL_CARDS))
+    def extension_rule(self, rule, region: str = "Area 1"):
+        """A challenge's rule from its row (extensions.RULE_FORMS; ours or an extension's) as rule objects."""
+        form = rule[0]
+        if form == "or":  # alternatives this seed can't have are dropped; a battle's are each one of them
+            alternatives = []
+            for child in rule[1]:
+                if child[0] == "battle":
+                    alternatives += self.battle_alternatives(child[1])
+                else:
+                    alternatives.append(lambda child=child: self.extension_rule(child, region))
+            return self.either(*alternatives)
+        if form == "battle":
+            return self.either(*self.battle_alternatives(rule[1]))
+        if form == "and":
+            return both(*(self.extension_rule(child, region) for child in rule[1]))
+        # An item this slot's pool doesn't have (a tribe the Tribes option left out, a removed charm, an empty pack,
+        # an unpicked extension's) makes the rule impossible, so its challenge leaves the seed (found in review,
+        # 2026-11-25: it stayed in, unreachable). "any" keeps the ones the pool has.
+        if form == "has":
+            return Has(self.seed_item(rule[1]), rule[2])
+        if form == "all":
+            return HasAll(*(self.seed_item(k) for k in rule[1]))
+        if form == "any":
+            names = [ITEM_NAME_BY_KEY[k] for k in rule[1] if in_seed(self.world, ITEM_NAME_BY_KEY[k])]
+            if len(names) < rule[2]:
+                raise Impossible(f"fewer than {rule[2]} of {', '.join(rule[1])}")
+            return HasFromList(*names, count=rule[2])
+        if form == "packs":
+            clan, kind, count = rule[1:]
+            return drawn(clan, kind, count)
+        if form == "tribe":
+            if rule[1] not in self.clans:
+                raise Impossible(f"tribe {rule[1]}")
+            return tribe_rule({rule[1]})
+        if form == "cards":  # these cards together
+            return self.all_of(*rule[1])
+        if form == "with":  # a card together with any one of a group's (or a list's) cards
+            partners = GROUPS[rule[2]] if isinstance(rule[2], str) else rule[2]
+            return self.with_any(rule[1], [p for p in partners if not p.startswith("tribe:")])
+        if form == "bell":
+            return self.bell(rule[1])
+        if form == "applies":
+            return self.applies(rule[1])
+        if form == "trait":
+            return self.applies(rule[1], "traits")
+        if form == "clan_kit":
+            return self.clan_kit(rule[1], region)
+        if form == "starts_with":  # a run of a tribe whose starting deck has the card
+            return self.either(*(lambda clan=clan: tribe_rule({clan}) for clan in self.starters(rule[1])))
+        if form == "card":
+            return self.card(rule[1])
+        cards = GROUPS[rule[1]] if isinstance(rule[1], str) else rule[1]
+        if form == "any_card":  # an optional third entry keeps the cards of those clans
+            return self.any_of(cards, tuple(rule[2]) if len(rule) > 2 else None)
+        return self.two_of(cards)
 
-    def hoarder(self):
-        # 12 cards in hand (decided by the user 2026-11-02). Hand size is 6 and draw is capped by the
-        # deck, so this rests on trash (temporary cards): a Clunkmaster run, whose leaders can trash,
-        # with one of these. A looser bar than the true minimum, on purpose; Sneezle with Lupa outside
-        # Clunkmasters is left out, and so is the Lumin Vase (a 10-bell event, not a card). Lumin Ring
-        # with Sneezle or the Moko Charm is already covered by those alone.
-        return both(tribe_rule({"Clunk"}), Or(
-            self.card("LuminCat"),                                                    # Lupa
-            self.any_of(("CardUpgradeDraw", "CardUpgradeTrash")),                     # Pinch, Gear Charm
-            Has(SNEEZLE_PET),
-            self.all_of("CardUpgradeBoost", "Gearhead"),                              # Lumin Ring + Folby
-            self.any_of(("Bumblebee", "CardUpgradeFrenzyReduceAttack", "BlazeTea")),  # Frenzy for the leader: Blaze Bom, Moko Charm, Blaze Tea
-            self.card("CardUpgradePunchfist"),                                        # Punchfist Charm
-            self.with_any("Badoo", ("CardUpgradeCake", "CardUpgradeFrenzyConsume")),  # Bom Barrel + Cake or Frenzy Charm
-        ))
+    def applies(self, effect: str, field: str = "applies"):
+        """
+        A card this seed has that applies the effect (its "applies", from the content dump), or a clan whose
+        leaders apply it (the user's call, 2026-11-15: leaders count, e.g. only Clunkmaster leaders apply Bom).
+        With field "traits", a card or leader with that trait (keyword: Smackback, Consume, ...).
+        """
+        cards = [key[5:] for key, _, info in CARDS if effect in info.get(field, ())]
+        tribes = [f"tribe:{clan}" for clan, leaders in LEADERS.items()
+                  if clan in self.clans and any(effect in leader.get(field, ()) for leader in leaders)]
+        return self.any_of(tribes + cards)
 
-    def for_challenge(self, internal: str):
-        clunker = self.any_of(CLUNKERS)
-        rules = {
-            "Challenge Charm 5": self.any_of(SHELL_CARDS),                             # Tough Nut
-            "Challenge Charm 20": self.any_of(FRENZY_CARDS),                           # Rampage
-            "Challenge Charm 9": self.any_of(BLOCK_CARDS),                             # Icemaster
-            "Challenge Charm 6": self.two_of(SACRIFICE_CARDS),                         # Ritual
-            "Challenge Pet 4": Or(Has(SPIKE_PET), self.any_of(TEETH_CARDS)),           # Kill 10 with Teeth
-            # Kill 3 Demonized enemies (decided by the user 2026-11-02). Demonize leaders don't count:
-            # leaders aren't items, so a run can't be sure of one.
-            "Challenge Pet 2": Or(Has(LOKI_PET), self.any_of(DEMONIZE_CARDS)),
-            "Challenge Charm 7": self.two_of(SHROOM_CARDS),                            # Toxic
-            "Challenge Item 2": clunker,                                               # Add 3 Clunkers
-            # Block 10 hits with Clunkers needs only Snowdwellers (CHALLENGE_NEEDS_TRIBE): Woodhead starts in their deck.
-            # Add 10 Scrap to Clunkers: a Clunkmaster run (CHALLENGE_NEEDS_TRIBE) with a clunker it can draw.
-            "Challenge Companion 6": self.any_of(CLUNKERS, ("General", "Clunk")),
-            # Decided by the user 2026-11-02:
-            "Challenge Charm 24": self.card("PinkberryJuice"),                         # Berry Good
-            "Challenge Charm 2": self.card("Snowcake"),                                # Snowball Fight
-            "Challenge Charm 3": self.big_hitter(),                                    # Big Hitter
-            "Challenge Charm 4": self.card("SpiceStones"),                             # Bigger Hitter
-            "Challenge Charm 18": self.hoarder(),                                      # Hoarder
-            # Use Smackback to kill 20 enemies (decided by the user 2026-11-06): Snowdweller and
-            # Shademancer runs have Smackback leaders and Clunkmasters have none, so a Clunkmaster
-            # start needs one of those clans, Gojiber or the Punchfist Charm.
-            "Challenge Companion 4": Or(Has(CLANS["Basic"]), Has(CLANS["Magic"]),
-                                        self.any_of(("Noggin", "CardUpgradePunchfist"))),
-            # Minimalist: Toaster empties the deck, or the Gunk Bugs fight does it for you.
-            "Challenge Charm 23": Or(self.card("Havok"), *(battle_rule(key, info, self.extra, self.reversed) for key, _, _, info in LOCATIONS
-                                                           if key.startswith("battle:2:Mimiks:"))),
-        }
-        if internal.startswith("ap:"):
-            return self.new_challenge(internal)
-        return rules.get(internal)
+    def clan_kit(self, spec: dict, region: str):
+        """
+        ["clan_kit", {...}]: one clan's run with its tribe and: "companions", "items" (packs), "charms",
+        "cards" (companion or item packs together); "forced_extra" adds the forced bells' extra pack to the
+        items; "area_kit" adds the region's kit for that same clan (area_kit). "clan" sets the clan;
+        otherwise any clan will do.
+        """
+        def kit(clan: str):
+            items = spec.get("items", 0) + (self.extra if spec.get("forced_extra") else 0)
+            counts = (spec.get("companions", 0), items, spec.get("charms", 0))
+            parts = [packs(clan, *counts) if any(counts) else None,
+                     card_packs(clan, spec["cards"]) if spec.get("cards") else None,
+                     area_kit(region, clan, self.extra, self.world.true_final_bells) if spec.get("area_kit") else None]
+            return both(*parts)
+        clan = spec.get("clan")
+        if clan and clan not in self.clans:
+            raise Impossible(f"tribe {clan}")
+        if clan:
+            return both(tribe_rule({clan}), kit(clan))
+        # "starts_with": only the slot's tribes whose starting deck has that card (the user's call, 2026-11-24).
+        return any_clan(kit, self.starters(spec["starts_with"]) if spec.get("starts_with") else self.clans)
 
-    def new_challenge(self, internal: str):
-        """New Challenges' own needs (the user's calls, 2026-11-08); kits are in challenge_kit."""
-        if internal in BELL_CHALLENGES and not self.reversed:
-            return Has(STORM_BELL)
-        rules = {
-            "ap:charm_merchant": Has("Charm Merchant"),
-            # A Clunker to copy: one from a pack, or Woodhead from the Snowdweller starting deck.
-            "ap:shade_sculptor": both(Has("Shade Sculptor"), Or(Has(CLANS["Basic"]), self.any_of(CLUNKERS))),
-            "ap:gnome_traveller": Has("Gnome Traveller"),
-            "ap:haze": self.any_of(HAZE_CARDS),
-            "ap:ink": Or(Has(CLANS["Clunk"]), self.card("CardUpgradeInk"), Has(INK_PET)),  # Squid Charm, Binku
-            "ap:icgm": self.card("OhNo"),
-            "ap:egg": self.card("Egg"),
-            "ap:soulbound": self.card("VoidStaff"),  # Soulbound Skulls
-            "ap:sheepopper": self.card("PopPopper"),  # Sheepopper Mask
-            "ap:skull_muffin": self.any_of(("SkullMuffin", "TheBaker")),
-            "ap:bom": Or(Has(CLANS["Basic"]), Has(CLANS["Clunk"])),
-            "ap:spice": self.two_of(SPICE_CARDS),
-            "ap:stormbear": self.card("StormbearSpirit"),
-            "ap:moko_totem": both(self.card("Peppermaton"), self.two_of(SPICE_CARDS)),
-        }
-        return rules.get(internal)
+    def starters(self, card: str) -> list:
+        """
+        This slot's tribes whose starting deck has the card, or one of a group's cards (["starts_with", "clunkers"],
+        the user's call 2026-11-24); Impossible when none do.
+        """
+        cards = set(GROUPS[card]) if card in GROUPS else {card}
+        clans = [clan for clan in self.clans if cards & set(START_DECKS.get(clan, ()))]
+        if not clans:
+            raise Impossible(f"no tribe here starts with {card}")
+        return clans
+
+    def battle_alternatives(self, battle: str) -> list:
+        """Winning that battle (BattleData name), with any run tribe it's a check for, unless it was removed."""
+        if battle in getattr(self.world, "removed", {}).get("battles", ()):
+            return []
+        # Only this slot's rows: another extension's tribe can't win it here (found in review, 2026-11-24).
+        return [battle_rule(key, info, self.extra, self.reversed, self.world.true_final_bells) for key, _, _, info in LOCATIONS
+                if key.startswith("battle:") and key.split(":")[2] == battle and not info.get("second")
+                and info["run_tribe"] in self.clans and self.world.uses(info)]
+
+
+def impossible_challenges(world: WildfrostWorld) -> set[str]:
+    """
+    Challenges (by internal name) this slot can't do after its extensions' removals (PLAN.md §10), or without
+    the tribes the Tribes option left out, found before the locations are made so they're left out
+    (locations.included) and the pool fits.
+    """
+    # Vanilla seeds can do all of ours; a slot with extensions can name what isn't in its pool (found in review,
+    # 2026-11-25: this ran only with removals or a narrowed Tribes option).
+    if not any(getattr(world, "removed", {}).values()) and not getattr(world, "tribes_limited", False) \
+            and not getattr(world, "extensions", None):
+        return set()
+    cards = CardRules(world)
+    impossible = set()
+    for key, _, _, info in LOCATIONS:
+        if not key.startswith("challenge:") or not world.uses(info):
+            continue
+        try:
+            if info.get("rule"):
+                cards.extension_rule(info["rule"], challenge_region(info))
+        except Impossible:
+            impossible.add(info["internal"])
+    return impossible
 
 
 # Rules for the client's tracker (slot_data "location_rules"), with item names turned into the item
@@ -454,11 +654,18 @@ class CardRules:
 # together, which would otherwise list every key each time. A location without an
 # entry needs nothing.
 ITEM_KEY_BY_NAME = {name: key for key, name, _, _ in ITEMS}
-PACK_GROUPS = {
-    **{frozenset(clan_packs(clan, kind)): [clan, kind] for clan in CLANS for kind in PACK_KINDS},
+ITEM_NAME_BY_KEY = {key: name for key, name, _, _ in ITEMS}
+# The first clan to have a set wins, the vanilla clans first: a tribe with no charms (or packs) of its own has
+# exactly its shared clan's set, and the vanilla clan is the one every slot's client knows (found in review,
+# 2026-11-24: the tribe had taken Basic's charm rules over, vanilla slots included). Equal sets are the same items,
+# so either name counts the same.
+PACK_GROUPS: dict[frozenset, list] = {}
+# Tribes whose pools reuse other clans' cards have DrawnCount rules of their own, so they're left out.
+for _clan in (*BASE_CLANS, *(c for c in CLANS if c not in BASE_CLANS and c not in TRIBE_REUSES)):
+    for _kind in PACK_KINDS:
+        PACK_GROUPS.setdefault(frozenset(clan_packs(_clan, _kind)), [_clan, _kind])
     # "": companion and item packs together (the forced extra's count).
-    **{frozenset(clan_packs(clan, "Companion") + clan_packs(clan, "Item")): [clan, ""] for clan in CLANS},
-}
+    PACK_GROUPS.setdefault(frozenset(clan_packs(_clan, "Companion") + clan_packs(_clan, "Item")), [_clan, ""])
 
 
 def rule_json(rule) -> list:
@@ -468,6 +675,8 @@ def rule_json(rule) -> list:
         return ["has", ITEM_KEY_BY_NAME[rule.item_name], rule.count]
     if isinstance(rule, HasAll):
         return ["all", [ITEM_KEY_BY_NAME[name] for name in rule.item_names]]
+    if isinstance(rule, DrawnCount):
+        return ["packs", rule.tribe, rule.kind, rule.count]
     if isinstance(rule, HasFromList) and frozenset(rule.item_names) in PACK_GROUPS:
         return ["packs", *PACK_GROUPS[frozenset(rule.item_names)], rule.count]
     if isinstance(rule, HasFromList):
@@ -481,19 +690,20 @@ def set_all_rules(world: WildfrostWorld) -> None:
     reversed_bells = reverse(world)
     world.location_rules = {}
     for key, name, _, info in LOCATIONS:
-        if not included(world, info):
+        if not included(world, info, key):
             continue
         if key.startswith("battle:"):
-            rule = battle_rule(key, info, extra, reversed_bells)
+            rule = battle_rule(key, info, extra, reversed_bells, world.true_final_bells)
         else:
-            rule = both(tribe_rule(required_tribes(key, info)), challenge_kit(info, extra, reversed_bells),
-                        cards.for_challenge(info["internal"]))
+            # A challenge's own needs: its row's rule, ours and extensions' alike (PLAN.md §10).
+            needs = cards.extension_rule(info["rule"], challenge_region(info)) if info.get("rule") else None
+            rule = both(challenge_kit(info, extra, reversed_bells, world.true_final_bells, world.tribes), needs)
         if rule is not None:
             world.set_rule(world.get_location(name), rule)
             world.location_rules[key] = rule_json(rule)
 
-    kit = (lambda clan, _: reverse_true_final_kit(clan)) if reversed_bells else GOAL_KIT[world.options.goal.value]
-    for clan in CLANS:
-        world.set_rule(world.get_location(victory_location(clan)), both(tribe_rule({clan}), kit(clan, extra)))
+    for clan in world.tribes:
+        win = reverse_true_final_kit(clan) if reversed_bells else goal_kit(world, clan, extra)
+        world.set_rule(world.get_location(victory_location(clan)), both(tribe_rule({clan}), win))
 
     world.set_completion_rule(Has(VICTORY_ITEM, world.options.clans_required.value))

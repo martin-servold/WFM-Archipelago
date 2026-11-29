@@ -1,6 +1,7 @@
+import random
 from dataclasses import dataclass
 
-from Options import Choice, DeathLink, DefaultOnToggle, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle, Visibility
 
 
 class Goal(Choice):
@@ -30,25 +31,42 @@ class Goal(Choice):
 class ClansRequired(Range):
     """
     How many clans need the Goal's win, each with a run of its own, to finish the seed. Fewer makes the stretch from
-    getting every Storm Bell to the end shorter.
+    getting every Storm Bell to the end shorter. Tribes from Mod Content count too; more than the seed has tribes
+    (3 without any) means every one.
     """
 
     display_name = "Goal Clans Required"
     range_start = 1
-    range_end = 3
+    # Tribes from extensions count (the user's call, 2026-11-16), so the top is past the vanilla three;
+    # generate_early holds it to the slot's tribes.
+    range_end = 30
     default = 1
 
 
 class StartingTribe(Choice):
     """
-    The tribe you can play from the start. The other two tribes are items in the multiworld.
+    The tribe you can play from the start. The other tribes are items in the multiworld.
+    Random: one of the three vanilla tribes. Any Tribe: picked at random from every tribe in the seed, Mod Content's
+    included.
     """
 
     display_name = "Starting Tribe"
+    # Hidden, always Any Tribe for players (the user's call, 2026-11-29): not in the Options Creator, templates or
+    # docs. Kept so tests can pin a tribe, and an older YAML's pick still works.
+    visibility = Visibility.none
     option_snowdwellers = 0
     option_shademancers = 1
     option_clunkmasters = 2
-    default = "random"
+    # Random among the seed's tribes, an extension's included (the user's call, 2026-11-16).
+    option_any_tribe = 3
+    default = 3
+
+    @classmethod
+    def from_text(cls, text: str):
+        # "random" keeps to the vanilla three, as before Any Tribe (which it would otherwise pick among).
+        if text.lower() == "random":
+            return cls(random.choice((cls.option_snowdwellers, cls.option_shademancers, cls.option_clunkmasters)))
+        return super().from_text(text)
 
 
 class ExtraStormBells(Range):
@@ -167,6 +185,44 @@ class DeathLinkDamagePercent(Range):
     default = 100
 
 
+class Tribes(Choice):
+    """
+    Which tribes the seed has. All: the vanilla three and those of your Mod Content. Vanilla Only: Snowdwellers,
+    Shademancers and Clunkmasters (Mod Content still adds its cards, battles and challenges). Modded Only: only
+    your Mod Content's tribes; the vanilla ones stay locked and their checks are left out. Needs a mod with tribes.
+    """
+
+    display_name = "Tribes"
+    option_all = 0
+    option_vanilla_only = 1
+    option_modded_only = 2
+    default = 0
+
+
+class ModdedClans(Choice):
+    """
+    How many of each Mod Content mod's tribes the seed has, picked at random: All, Half or a Quarter (rounded up, so
+    each mod keeps at least one). For mods with many tribes. Vanilla Only leaves them all out anyway.
+    """
+
+    display_name = "Modded Clans"
+    option_all = 0
+    option_half = 1
+    option_quarter = 2
+    default = 0
+
+
+class ModContent(OptionSet):
+    """
+    Content from other Wildfrost mods to include, by their extension's name (for example ["MyMod"]; any case). Each needs
+    its mod's extension file (<Mod>.wildfrost.json) in your Archipelago folder, next to wildfrost.apworld, on the
+    computer that generates, and the mod loaded in your game. Empty: the base game only.
+    """
+
+    display_name = "Mod Content"
+    default = frozenset()
+
+
 @dataclass
 class WildfrostOptions(PerGameCommonOptions):
     starting_tribe: StartingTribe
@@ -177,6 +233,9 @@ class WildfrostOptions(PerGameCommonOptions):
     force_storm_bells_up_to: ForceStormBellsUpTo
     trap_percentage: TrapPercentage
     new_challenges: NewChallenges
+    mod_content: ModContent
+    tribes: Tribes
+    modded_clans: ModdedClans
     game_speed_up: GameSpeedUp
     leader_reroll: LeaderReroll
     disable_possessed_final_boss: DisablePossessedFinalBoss

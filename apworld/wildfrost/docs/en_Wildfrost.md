@@ -32,10 +32,14 @@ The run that completes the last clan finishes the seed.
 ## What counts as a location check?
 
 - **Battles:** winning each distinct battle in each area with each tribe, for example "Area 2 Battle - The Demonhorn
-  Goats (Shademancers)". The battles you meet change from run to run, so finding them all takes several runs.
+  Goats (Shademancers)". The battles you meet change from run to run, so finding them all takes several runs. With 5
+  or more tribes (mods with tribes of their own), only the bosses count, as long as at least 15% of the checks still
+  hold Bling, boons or traps: so many battles made the storm bells hard to find.
 - **Bosses:** defeating each area's possible bosses. Each boss gives two checks ("... #2"). With **New Challenges** off,
   so does every challenge that unlocks a charm in the base game (Sunbringer, beating the True Final Boss, among them; a
-  Final Boss goal seed leaves it out, with the True Final Boss battles).
+  Final Boss goal seed leaves it out, with the True Final Boss battles). A seed with far more checks than items (mods
+  with tribes of their own) drops all the bosses' "#2" checks, and then the charm challenges', as long as at least 15%
+  of its checks still hold Bling, boons or traps.
 - **Challenges:** completing any of the game's challenges. Gnomebringer only ever holds filler (it's too much luck),
   and so does Sunbringer when your goal is a single True Final Boss win. They are all active from the start rather than unlocking in
   a chain.
@@ -92,9 +96,9 @@ Charm, the Sneezle pet, Lumin Ring with Folby, something that gives the leader F
 Tea), the Punchfist Charm, or Bom Barrel with the Cake or Frenzy Charm. Equip 10 Charms expects one charm that one of your tribes can use, High Roller four charms one tribe can use, and Buy 5 discounted items two item packs (three
 with Force Storm Bells Up To on, four at 22).
 
-You start with one tribe, chosen by the **Starting Tribe** option (random by default); the other two are items, and
-each tribe's battles and wins need its tribe. Some battles also only appear once you have the Shademancers or
-Clunkmasters tribe. With a True Final Boss goal, beating
+You start with one tribe, picked at random from the seed's tribes (Mod Content's included); the others are items, and
+each tribe's battles and wins need its tribe. Every battle can come up in any run, including the ones the base game
+only shows once the Shademancers or Clunkmasters are unlocked. With a True Final Boss goal, beating
 the True Final Boss with each tribe is a check too.
 
 Daily Voyages are switched off while you play an Archipelago slot, since their deck of the day isn't the multiworld's.
@@ -161,10 +165,12 @@ A death that arrives outside a run is ignored.
 ## What are the filler items?
 
 **Bling** gives 25-50 Bling. Boons help in your next battle: Slapcrackers on an enemy row (1 damage, 4 times), Pinkberry
-Juice on one of your units (+4 health), Demonize on an enemy, or killing an enemy that isn't a boss. With **Trap
-Percentage** above 0 (it's 10 by default), some filler is traps instead: losing 25-50 Bling, Slapcrackers on one of your rows, a Berry Bell
-for an enemy row (+1 health), Demonize on one of your units, or 1 Teeth for an enemy. Battle effects received outside a
-battle wait for the next one.
+Juice on one of your units (+4 health), Demonize on an enemy, killing an enemy that isn't a boss, 2 Snow on an
+enemy, 2 Ink on an enemy, 3 Spice on one of your units, or 3 Shell on your leader. Bling and each boon are equally likely.
+With **Trap Percentage** above 0 (it's 10 by default), some filler is traps instead: losing 25-50 Bling, Slapcrackers on
+one of your rows, a Berry Bell for an enemy row (+1 health), Demonize on one of your units, 1 Teeth for an enemy, 2 Snow
+or 2 Ink on one of your units, 3 Spice or 3 Shell for an enemy, or the enemy wave bell counting down 1 (the next wave
+comes a turn sooner). Battle effects received outside a battle wait for the next one.
 
 ## When the player receives an item, what happens?
 

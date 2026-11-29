@@ -18,8 +18,8 @@ Your normal save is never touched: each seed plays on a save profile of its own.
 
 ### 1. Install the APWorld
 
-The mod folder contains `wildfrost.apworld`, which teaches Archipelago how to make Wildfrost seeds. It's also in this
-repository's [`dist/`](dist/) folder. Open the mod folder from Wildfrost's Mods screen, or go to:
+The mod folder contains `wildfrost.apworld`, which teaches Archipelago how to make Wildfrost seeds. It's also attached to
+the [latest release](https://github.com/martin-servold/WFM-Archipelago/releases/latest). Open the mod folder from Wildfrost's Mods screen, or go to:
 
 - Linux: `~/.steam/steam/steamapps/workshop/content/1811990/3831295900`
 - Windows: `C:\Program Files (x86)\Steam\steamapps\workshop\content\1811990\3831295900`
@@ -31,8 +31,8 @@ Double-click `wildfrost.apworld` to install it with the Archipelago Launcher, or
 
 ### 2. Make your options file
 
-In the Archipelago Launcher, run **Generate Template Options**. Edit `Wildfrost.yaml` from the Templates folder (set
-your slot name and options) and put it in Archipelago's `Players` folder along with the other players' files.
+In the Archipelago Launcher, open **Options Creator** and pick Wildfrost. Set your player name (your slot name) and
+options, then **Export Options** into Archipelago's `Players` folder, along with the other players' files.
 
 ### 3. Generate and host
 
@@ -55,7 +55,8 @@ Archipelago** plays your normal save instead.
 
 ## Options
 
-- **Starting Tribe:** Snowdwellers, Shademancers, Clunkmasters or random. The other two are items.
+Your starting tribe is picked at random from the seed's tribes (Mod Content's included). The others are items.
+
 - **Progression Direction:** Forward (the default): each Progressive Storm Bell raises the storm point limit by 2.
   Reverse: runs start Overcranked, each bell lowers the bells a run must start with, and the goal is the True Final
   Boss, which only comes on a run with no bells.
@@ -93,6 +94,20 @@ The full game page, with what counts as a check and what logic expects, is
 - **H** opens a panel with your hints, the checks in logic now and what each pack holds (**Tab** switches, **PgUp**/
   **PgDn** pages).
 - Daily Voyages are switched off while playing a seed.
+
+## Other mods
+
+Content from other Wildfrost mods (cards, pets, tribes, battles, challenges, storm bells) can join a seed through the
+mod's extension file, `<Mod>.wildfrost.json`. Put the file in Archipelago's `custom_worlds` folder (or wherever
+`wildfrost.apworld` went: a Linux package install uses `~/.local/share/Archipelago/worlds`), add the mod's
+name under **Mod Content** in the Options Creator, and enable the mod in the game. Some mods' files come built into
+the apworld, so they need no copying; a loose file with a higher version replaces the built-in one. Archipelago reads
+these files when it starts, so after adding or changing one, restart the Launcher and anything opened from it
+(Universal Tracker included); reconnecting isn't enough. With a mod that
+adds tribes, the **Tribes** option can run its tribes alone (Modded Only) or leave them out (Vanilla Only), and
+**Modded Clans** can keep half or a quarter of them, picked at random.
+[EXTENSIONS.md](EXTENSIONS.md) lists the extension files already built and shows how to make one in game (Part 1), and
+has the details for mod authors (Part 2).
 
 ## Building from source
 

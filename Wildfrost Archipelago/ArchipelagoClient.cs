@@ -188,6 +188,10 @@ namespace WildfrostArchipelago
         private volatile bool gameSpeedUp;
         private volatile bool leaderReroll;
         private volatile bool noPossessedFinalBoss;
+        private volatile int trueFinalPoints = 10;
+        private volatile List<SeedExtension> seedExtensions = new List<SeedExtension>();
+        private volatile List<SeedTribe> seedTribes;
+        private volatile List<string> leftOutTribes = new List<string>();
         private volatile bool newChallenges;
         private volatile int deathLinkDamagePercent = 100;
         private volatile bool snowdwellersIsItem;
@@ -291,7 +295,8 @@ namespace WildfrostArchipelago
         /// <summary>
         /// The rules come as one JSON string from 0.4.1 on: Archipelago 0.6.8's Python clients (Universal
         /// Tracker) drop any message nested over 16 deep, and the rules nest up to 15 (found 2026-11-13).
-        /// Older seeds send them as an object.
+        /// Older seeds send them as an object. Newer ones gzip and base64 that string behind "gz:" (an
+        /// extension's tribes made the JSON 830 KB; 18 KB gzipped).
         /// </summary>
         private static Dictionary<string, JToken> ReadLocationRules(object value)
         {
@@ -300,14 +305,39 @@ namespace WildfrostArchipelago
             {
                 try
                 {
+                    if (text.StartsWith("gz:")) text = Gunzip(text.Substring(3));
                     rules = JObject.Parse(text);
                 }
-                catch (Newtonsoft.Json.JsonException)
+                catch (Exception e) when (e is Newtonsoft.Json.JsonException || e is FormatException || e is InvalidDataException)
                 {
+                    Debug.LogError(ArchipelagoMod.LogPrefix + "location_rules unreadable, the trackers show every check as in logic: " + e.Message);
                     rules = null; // unreadable: no rules, so every open check shows as in logic
                 }
             }
             return rules?.Properties().ToDictionary(p => p.Name, p => p.Value) ?? new Dictionary<string, JToken>();
+        }
+
+        /// <summary>The most Gunzip unpacks (the user's call, 2026-11-24): a seed with several Terraria-sized
+        /// extensions is a few MB, so this only stops a gzip bomb from freezing the game.</summary>
+        private const int MaxUnpackedChars = 64 * 1024 * 1024;
+
+        private static string Gunzip(string base64)
+        {
+            using (var input = new MemoryStream(Convert.FromBase64String(base64)))
+            using (var gzip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress))
+            using (var reader = new StreamReader(gzip, Encoding.UTF8))
+            {
+                var text = new StringBuilder();
+                var buffer = new char[81920];
+                int read;
+                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (text.Length + read > MaxUnpackedChars)
+                        throw new InvalidDataException("over " + MaxUnpackedChars / (1024 * 1024) + " MB unpacked");
+                    text.Append(buffer, 0, read);
+                }
+                return text.ToString();
+            }
         }
 
         /// <summary>Every location's display name by key, looked up at login.</summary>
@@ -321,6 +351,13 @@ namespace WildfrostArchipelago
         /// (the server's location list): a seed leaves some out (the charm challenges' "#2" with New
         /// Challenges, True Final Boss checks in Final Boss seeds), and those have no rule, so the Checks
         /// tab showed them as in logic (found by the user 2026-11-08).
+        /// <summary>
+        /// Whether a key is one of this seed's locations. location_ids lists every key the apworld knows, so a check
+        /// the seed left out (a large tribe pool's regular battles, dropped "#2"s) showed on the map as not sent yet
+        /// (the user's Another Snowfall run, 2026-11-27). True until the server's list arrives.
+        /// </summary>
+        public bool InSeed(string key) => seedLocations == null || seedLocations.Contains(key);
+
         public IEnumerable<string> LocationKeys => locationIds?.Where(p => seedLocations == null || seedLocations.Contains(p.Key))
             .OrderBy(p => p.Value).Select(p => p.Key) ?? Enumerable.Empty<string>();
 
@@ -359,6 +396,38 @@ namespace WildfrostArchipelago
 
         /// <summary>slot_data "disable_possessed_final_boss": the Final Boss keeps its default deck (off in older seeds).</summary>
         public bool NoPossessedFinalBoss => noPossessedFinalBoss;
+        /// <summary>slot_data "true_final_points": the True Final Boss's storm point threshold, below vanilla's 10
+        /// when the seed's mod extensions remove too many storm bells (PLAN.md §10); 10 in older seeds.</summary>
+        public int TrueFinalPoints => trueFinalPoints;
+        /// <summary>slot_data "extensions": the mod extension files the seed was made with (PLAN.md §10); none in older seeds.</summary>
+        public List<SeedExtension> SeedExtensions => seedExtensions;
+
+        /// <summary>slot_data "tribes": the seed's tribes, the vanilla three and its extensions' (the user's calls,
+        /// 2026-11-16); null in older seeds, which have the vanilla three.</summary>
+        public List<SeedTribe> SeedTribes => seedTribes;
+
+        /// <summary>slot_data "left_out_tribes": tribes of the seed's mods that its Tribes option left out, which
+        /// stay locked (the user's call, 2026-11-25); empty in older seeds.</summary>
+        public List<string> LeftOutTribes => leftOutTribes;
+
+        /// <summary>slot_data "reuses": per extension clan, the other clans' cards (CardData names) its pools hold.</summary>
+        public Dictionary<string, HashSet<string>> Reuses => reuses;
+
+        private volatile Dictionary<string, HashSet<string>> reuses = new Dictionary<string, HashSet<string>>();
+
+        public class SeedTribe
+        {
+            // ClassData name, its tribe item's name, and for an extension's tribe the vanilla clan whose pools it shares.
+            public string Class, Name;
+            public List<string> Shares = new List<string>();   // the clans whose pools it also draws (vanilla or a mod's)
+            public bool General = true;                        // whether it draws General's pools
+        }
+
+        public class SeedExtension
+        {
+            // The extension's name (the Mod Content option), its mod's GUID, and the extension file's own version.
+            public string Mod, Guid, Version;
+        }
         /// <summary>slot_data "new_challenges": the challenges made for Archipelago are checks (off in older seeds).</summary>
         public bool NewChallenges => newChallenges;
 
@@ -441,9 +510,11 @@ namespace WildfrostArchipelago
                         pending.Enqueue(LostMarker);
                     };
 
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
                     LoginResult result = newSession.TryConnectAndLogin(
                         ConnectionConfig.Game, config.Slot, ItemsHandlingFlags.AllItems,
                         password: string.IsNullOrEmpty(config.Password) ? null : config.Password);
+                    Debug.Log(ArchipelagoMod.LogPrefix + $"Connect and login took {timer.ElapsedMilliseconds} ms; " + SocketDiagnostics(newSession));
 
                     if (result is LoginSuccessful success)
                     {
@@ -597,6 +668,31 @@ namespace WildfrostArchipelago
             gameSpeedUp = slotData.TryGetValue("game_speed_up", out object speedUp) && Convert.ToBoolean(speedUp);
             leaderReroll = slotData.TryGetValue("leader_reroll", out object reroll) && Convert.ToBoolean(reroll);
             noPossessedFinalBoss = slotData.TryGetValue("disable_possessed_final_boss", out object possessed) && Convert.ToBoolean(possessed);
+            trueFinalPoints = slotData.TryGetValue("true_final_points", out object finalPoints) ? Convert.ToInt32(finalPoints) : 10;
+            seedExtensions = slotData.TryGetValue("extensions", out object exts) && exts is JArray extArray
+                ? extArray.OfType<JObject>().Select(e => new SeedExtension
+                {
+                    Mod = (string)e["mod"], Guid = (string)e["guid"], Version = (string)e["version"],
+                }).ToList()
+                : new List<SeedExtension>();
+            leftOutTribes = slotData.TryGetValue("left_out_tribes", out object leftOut) && leftOut is JArray leftOutArray
+                ? leftOutArray.Select(t => (string)t).Where(t => t != null).ToList()
+                : new List<string>();
+            seedTribes = slotData.TryGetValue("tribes", out object tribeData) && tribeData is JArray tribeArray
+                ? tribeArray.OfType<JObject>().Select(t => new SeedTribe
+                {
+                    Class = (string)t["class"], Name = (string)t["name"],
+                    // One clan as a name in seeds before 2026-11-27, a list after.
+                    Shares = t["shares"] is JArray list ? list.Select(c => (string)c).Where(c => c != null).ToList()
+                        : (string)t["shares"] is string one ? new List<string> { one } : new List<string>(),
+                    General = (bool?)t["general"] ?? true,
+                }).ToList()
+                : null;
+            // Cards of other clans an extension clan's pools also hold (slot_data "reuses", 2026-11-27), by clan.
+            reuses = slotData.TryGetValue("reuses", out object reuseData) && reuseData is JObject reuseObject
+                ? reuseObject.Properties().Where(p => p.Value is JArray)
+                    .ToDictionary(p => p.Name, p => new HashSet<string>(((JArray)p.Value).Select(c => (string)c).Where(c => c != null)))
+                : new Dictionary<string, HashSet<string>>();
             newChallenges = slotData.TryGetValue("new_challenges", out object challenges) && Convert.ToBoolean(challenges);
             snowdwellersIsItem = slotData.ContainsKey("starting_tribe");
             deathLinkOn = slotData.TryGetValue("death_link", out object death) && Convert.ToBoolean(death);
@@ -668,7 +764,7 @@ namespace WildfrostArchipelago
                 && queuedLocations.Contains(key.Substring(0, key.Length - SecondSuffix.Length))) return true;
             var current = session;
             var ids = locationIds;
-            if (current == null || ids == null || !ids.TryGetValue(key, out long id)) return null;
+            if (current == null || ids == null || !ids.TryGetValue(key, out long id) || !InSeed(key)) return null;
             try
             {
                 return current.Locations.AllLocationsChecked.Contains(id);
@@ -697,7 +793,7 @@ namespace WildfrostArchipelago
                 }
                 return;
             }
-            if (!ids.ContainsKey(key))
+            if (!ids.ContainsKey(key) || !InSeed(key))
             {
                 // Not every game event is a location (tutorial battles, excluded challenges).
                 if (!quiet) Log($"No location for {key}");
@@ -707,7 +803,7 @@ namespace WildfrostArchipelago
             // The hard moments give two checks (bosses and some challenges; apworld gen_data): the
             // second is "<key>#2", sent with the first. Offline only the first is queued, and this
             // sends both once it goes out.
-            if (ids.ContainsKey(key + SecondSuffix)) Send(current, key + SecondSuffix);
+            if (ids.ContainsKey(key + SecondSuffix) && InSeed(key + SecondSuffix)) Send(current, key + SecondSuffix);
         }
 
         private const string SecondSuffix = "#2";
@@ -1057,6 +1153,42 @@ namespace WildfrostArchipelago
             }
             // Chat reads as normal text; the server's notices and other players' finds are dimmed.
             Post(message is ChatLogMessage ? message.ToString() : LogText.Color(LogText.Dim, message.ToString()));
+        }
+
+        /// <summary>
+        /// Which websocket the client library uses and, for websocket-sharp, the extensions the server agreed to
+        /// ("permessage-deflate; ..." when the connection is compressed). For Player.log, to check websocket compression
+        /// (MultiClient.Net PR #147, tested 2026-11-25); read by reflection, so it works with any library build.
+        /// </summary>
+        private static string SocketDiagnostics(ArchipelagoSession s)
+        {
+            try
+            {
+                object helper = s.Socket;
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                            | System.Reflection.BindingFlags.NonPublic;
+                for (var type = helper.GetType(); type != null; type = type.BaseType)
+                    foreach (var field in type.GetFields(flags))
+                    {
+                        object socket = field.GetValue(helper);
+                        if (socket == null) continue;
+                        string name = socket.GetType().FullName;
+                        if (name == "WebSocketSharp.WebSocket")
+                        {
+                            object Prop(string p) => socket.GetType().GetProperty(p)?.GetValue(socket, null);
+                            string extensions = Prop("Extensions") as string;
+                            return $"socket: websocket-sharp {socket.GetType().Assembly.GetName().Version}, compression {Prop("Compression")}, " +
+                                   $"extensions agreed: {(string.IsNullOrEmpty(extensions) ? "none" : extensions)}";
+                        }
+                        if (name == "System.Net.WebSockets.ClientWebSocket")
+                            return "socket: System.Net.WebSockets.ClientWebSocket (no compression)";
+                    }
+                return "socket: " + helper.GetType().FullName;
+            }
+            catch (Exception e)
+            {
+                return "socket: unknown (" + e.GetType().Name + ")";
+            }
         }
 
         // Socket thread. Names are looked up here, so the panel only reads strings.
