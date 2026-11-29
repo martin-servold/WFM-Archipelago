@@ -165,10 +165,12 @@ A death that arrives outside a run is ignored.
 ## What are the filler items?
 
 **Bling** gives 25-50 Bling. Boons help in your next battle: Slapcrackers on an enemy row (1 damage, 4 times), Pinkberry
-Juice on one of your units (+4 health), Demonize on an enemy, or killing an enemy that isn't a boss. With **Trap
-Percentage** above 0 (it's 10 by default), some filler is traps instead: losing 25-50 Bling, Slapcrackers on one of your rows, a Berry Bell
-for an enemy row (+1 health), Demonize on one of your units, or 1 Teeth for an enemy. Battle effects received outside a
-battle wait for the next one.
+Juice on one of your units (+4 health), Demonize on an enemy, killing an enemy that isn't a boss, 2 Snow on an
+enemy, 2 Ink on an enemy, 3 Spice on one of your units, or 3 Shell on your leader. Bling and each boon are equally likely.
+With **Trap Percentage** above 0 (it's 10 by default), some filler is traps instead: losing 25-50 Bling, Slapcrackers on
+one of your rows, a Berry Bell for an enemy row (+1 health), Demonize on one of your units, 1 Teeth for an enemy, 2 Snow
+or 2 Ink on one of your units, 3 Spice or 3 Shell for an enemy, or the enemy wave bell counting down 1 (the next wave
+comes a turn sooner). Battle effects received outside a battle wait for the next one.
 
 ## When the player receives an item, what happens?
 

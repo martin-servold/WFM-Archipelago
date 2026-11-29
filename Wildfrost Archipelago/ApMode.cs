@@ -179,6 +179,12 @@ namespace WildfrostArchipelago
                 ApEffects.Received(key, index);
                 return null;
             }
+            // A trap or boon from a newer apworld than this client knows (the user's call, 2026-11-28: resilience).
+            if (key.StartsWith("trap:") || key.StartsWith("boon:"))
+            {
+                if (announce) ArchipelagoMod.Client?.Log($"Unknown effect {key}: skipped (update the Archipelago mod)");
+                return null;
+            }
             if (key == StormBellKey)
             {
                 if (progressiveByIndex.ContainsKey(index)) return null;

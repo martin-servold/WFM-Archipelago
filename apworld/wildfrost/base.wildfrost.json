@@ -472,14 +472,23 @@
       {"key": "boon:slapcrackers", "name": "Slapcrackers Boon", "id": 9200},
       {"key": "boon:pinkberry", "name": "Pinkberry Juice Boon", "id": 9201},
       {"key": "boon:kill", "name": "Kill Enemy Boon", "id": 9202},
-      {"key": "boon:demonize", "name": "Demonize Boon", "id": 9203}
+      {"key": "boon:demonize", "name": "Demonize Boon", "id": 9203},
+      {"key": "boon:snow", "name": "Snow Boon", "id": 9204},
+      {"key": "boon:ink", "name": "Ink Boon", "id": 9205},
+      {"key": "boon:spice", "name": "Spice Boon", "id": 9206},
+      {"key": "boon:shell", "name": "Shell Boon", "id": 9207}
     ],
     "Trap": [
       {"key": "trap:lose_bling", "name": "Bling Thief Trap", "id": 9100},
       {"key": "trap:slapcrackers", "name": "Slapcrackers Trap", "id": 9101},
       {"key": "trap:berry_bell", "name": "Berry Bell Trap", "id": 9102},
       {"key": "trap:demonize", "name": "Demonize Trap", "id": 9103},
-      {"key": "trap:teeth", "name": "Teeth Trap", "id": 9104}
+      {"key": "trap:teeth", "name": "Teeth Trap", "id": 9104},
+      {"key": "trap:snow", "name": "Snow Trap", "id": 9105},
+      {"key": "trap:ink", "name": "Ink Trap", "id": 9106},
+      {"key": "trap:spice", "name": "Spice Trap", "id": 9107},
+      {"key": "trap:shell", "name": "Shell Trap", "id": 9108},
+      {"key": "trap:wave_bell", "name": "Wave Bell Trap", "id": 9109}
     ]
   },
   "ap_locations": {

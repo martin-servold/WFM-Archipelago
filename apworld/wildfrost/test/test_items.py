@@ -87,6 +87,9 @@ class TestDefaultPool(WildfrostTestBase):
                 # Every sacrifice card and every Mask is a Shademancer card (the user's rules, 2026-11-24: the cards,
                 # not the tribe, so a modded tribe sharing their pools can do them too).
                 gated += with_seconds(["Challenge - Ritual", "Challenge - Summon 50 allies"])
+            # A spare "#2" this seed got (the filler floor) shares its first's rule.
+            gated += [loc.name for loc in self.multiworld.get_locations(self.player)
+                      if loc.name.endswith(" #2") and loc.name[:-3] in gated and loc.name not in gated]
             with self.subTest(tribe=tribe):
                 self.assertTrue(gated)
                 self.assertAccessDependency(gated, [[item]])
@@ -756,6 +759,9 @@ class TestStartingTribe(WildfrostTestBase):
                                                             "Challenge - Kill 15 enemies with Shroom", "Challenge - Apply 60 Shell"])
         # One Punch needs the Scrappy Sword, which only the Snowdwellers start with (["starts_with", "Sword"]).
         gated += with_seconds(["Challenge - One Punch"])
+        # A spare "#2" this seed got (one, at random, with New Challenges off: the filler floor) shares its first's rule.
+        gated += [loc.name for loc in self.multiworld.get_locations(self.player)
+                  if loc.name.endswith(" #2") and loc.name[:-3] in gated and loc.name not in gated]
         self.assertAccessDependency(gated, [["Snowdwellers"]])
 
     def test_clunkmaster_battles_need_nothing(self) -> None:

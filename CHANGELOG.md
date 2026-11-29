@@ -28,6 +28,11 @@ Install the new `wildfrost.apworld` and update the mod together. Seeds made with
 - **Map markers:** a battle that isn't a check in the seed (a dropped regular battle) no longer shows as "Check not sent yet".
 - **Packs tab:** lists only the clans and kinds the seed has packs or charms in.
 
+**Boons and traps**
+
+- **New boons:** Snow (2 on an enemy), Ink (2 on an enemy), Spice (3 on one of your units) and Shell (3 on your leader). Bling and each boon are equally likely.
+- **New traps:** Snow and Ink (2 on one of your units), Spice and Shell (3 on an enemy), and the Wave Bell Trap: the enemy wave bell counts down 1, so the next wave comes a turn sooner.
+
 **Fixes**
 
 - Game Speed Up's saved speed now takes at the start, without pressing F6.

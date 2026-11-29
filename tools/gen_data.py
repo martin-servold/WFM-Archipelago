@@ -104,12 +104,22 @@ TRAPS = {
     "trap:berry_bell": "Berry Bell Trap",         # +1 health and max health to an enemy row
     "trap:demonize": "Demonize Trap",             # Demonize one of your units
     "trap:teeth": "Teeth Trap",                   # 1 Teeth on an enemy
+    # More effects (the user's picks, 2026-11-28/29).
+    "trap:snow": "Snow Trap",                     # 2 Snow on one of your units
+    "trap:ink": "Ink Trap",                       # 2 Ink on one of your units
+    "trap:spice": "Spice Trap",                   # 3 Spice on an enemy
+    "trap:shell": "Shell Trap",                   # 3 Shell on an enemy
+    "trap:wave_bell": "Wave Bell Trap",           # the enemy wave bell counts down 1 (the user's idea)
 }
 BOONS = {
     "boon:slapcrackers": "Slapcrackers Boon",     # 1 damage x4, aimless, on an enemy row
     "boon:pinkberry": "Pinkberry Juice Boon",     # +4 health and max health on one of your units
     "boon:kill": "Kill Enemy Boon",                 # kill an enemy that isn't a boss or miniboss
     "boon:demonize": "Demonize Boon",             # Demonize an enemy
+    "boon:snow": "Snow Boon",                     # 2 Snow on an enemy
+    "boon:ink": "Ink Boon",                       # 2 Ink on an enemy
+    "boon:spice": "Spice Boon",                   # 3 Spice on one of your units
+    "boon:shell": "Shell Boon",                   # 3 Shell on your leader
 }
 
 
