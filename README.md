@@ -18,8 +18,8 @@ Your normal save is never touched: each seed plays on a save profile of its own.
 
 ### 1. Install the APWorld
 
-The mod folder contains `wildfrost.apworld`, which teaches Archipelago how to make Wildfrost seeds. It's also in this
-repository's [`dist/`](dist/) folder. Open the mod folder from Wildfrost's Mods screen, or go to:
+The mod folder contains `wildfrost.apworld`, which teaches Archipelago how to make Wildfrost seeds. It's also attached to
+the [latest release](https://github.com/martin-servold/WFM-Archipelago/releases/latest). Open the mod folder from Wildfrost's Mods screen, or go to:
 
 - Linux: `~/.steam/steam/steamapps/workshop/content/1811990/3831295900`
 - Windows: `C:\Program Files (x86)\Steam\steamapps\workshop\content\1811990\3831295900`

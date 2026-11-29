@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-11-29)
 
 Install the new `wildfrost.apworld` and update the mod together. Seeds made with 0.4.x keep working with this version of the mod.
 

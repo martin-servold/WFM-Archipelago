@@ -24,8 +24,8 @@ Linux:
 Windows:
 [code]C:\Program Files (x86)\Steam\steamapps\workshop\content\1811990\3831295900[/code]
 (If your Steam library is on another drive, start from that library's steamapps folder instead.)
-Or you can grab it from the public Github repository.
-[code]https://github.com/martin-servold/WFM-Archipelago/tree/main/dist[/code]
+Or you can grab it from the latest release on GitHub:
+[url=https://github.com/martin-servold/WFM-Archipelago/releases/latest]github.com/martin-servold/WFM-Archipelago/releases/latest[/url]
 
 Double-click [b]wildfrost.apworld[/b] to install it with the Archipelago Launcher, or copy it into Archipelago's [b]custom_worlds[/b] folder.
 
