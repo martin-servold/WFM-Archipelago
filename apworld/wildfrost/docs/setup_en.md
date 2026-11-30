@@ -3,11 +3,14 @@
 ## Required software
 
 - Wildfrost (Steam), launched in its modded mode
-- The Wildfrost Archipelago mod
+- The Wildfrost Archipelago mod [Workshop Page](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900)
+- If generating your own seed, or using Univeral Tracker you will need to cownload/install those. [Archipelago Releases](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or newer.
+[Archipelago Setup Guide](https://archipelago.gg/tutorial/Archipelago/setup/en)
 
 ## Installation
 
 - Start Wildfrost in modded mode and enable the "Archipelago" mod.
+
 
 ## Connecting
 

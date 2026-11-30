@@ -24,7 +24,7 @@ With an extension file, a seed that uses a mod gets:
 | Removed vanilla content | Left out of the seed |
 
 ## Disclaimers
-I cannot guarantee that any particular mod is actually beatable with the vanilla game logic, it does the best it can, but if a mod makes the game harder than vanilla there might be checks that the logic assumes you can get to, but due to the increased difficulty they no longer can. 
+I cannot guarantee that any particular mod is actually beatable with the vanilla game logic, it does the best it can, but if a mod makes the game significantly harder than vanilla there might be checks that the logic assumes you can get to, but due to the increased difficulty you no longer can. 
 
 Mod authors can push updates through the Steam Workshop at any time, and an update can change or remove content an
 existing seed depends on. If you know a mod has updated, re-test seed generation. 
@@ -70,7 +70,7 @@ The log will show a summary and some notes of anything that wasn't able to be in
 
 Nothing reads the file in this default export location: you'll have to copy it to Archipelago as described in [Load it](#load-it).
 
-A file made this way works as it is. If the mod has wildfrost native challenges, by default they're checks that only hold filler (Bling,
+A file made this way works likely as is. If the mod has wildfrost native challenges, by default they're checks that only hold filler (Bling,
 boons, traps) because the mod's author should be writing the AP logic for each ([Part 2](#2-fill-in-what-the-game-cant-know)), this is to prevent unwinnable seeds.
 
 ## Load it
@@ -83,7 +83,7 @@ boons, traps) because the mod's author should be writing the AP logic for each (
 
 3. In the Launcher's **Options Creator**, pick Wildfrost
 
-   - Add the mod's name under **Mod Content** the name is the extension (JSON) file's prefix (without
+   - Add the mod's name under **Mod Content**; the name is the extension (JSON) file's prefix (without
    `.wildfrost.json`). 
 
    - With a mod that adds tribes, the **Tribes** option gives you the option to run:
@@ -91,7 +91,7 @@ boons, traps) because the mod's author should be writing the AP logic for each (
       * Modded Clans Only 
       * Vanilla Clans Only (with modded cards/charms)
 
-   - **Modded Clans** gives you the option to keep: all, half or a quarter of each mod's tribes, picked at random
+   - **Modded Clans** gives you the option to keep: all, half or a quarter of each mod's tribes, picked at random.
    
    For use with mods that added lots of clans, so your seed can be adjusted. 
 
@@ -110,7 +110,7 @@ release.
 ## ⚠️ Test your seed before a public multiworld
 
 **Before you bring modded content into a shared or public multiworld, test it yourself:** generate a seed locally
-with your YAML, host it, and connect to it from the game with the mods enabled. Check that it generates, that the
+with your YAML, host it, and connect to it from the game with the mod(s) enabled. Check that it generates, that the
 game shows no warnings about missing content when you press Play, and play a little to make sure nothing is broken.
 
 ## If something's wrong
@@ -121,7 +121,7 @@ game shows no warnings about missing content when you press Play, and play a lit
    * A mod picked under Mod Content whose extension file cannot be found
    * Invalid options (item vs check mismatch)
 - **In game:** when you press Play, the Archipelago mod checks that the seed's mods are loaded and that everything the
-  seed names exists in the game. If something's missing, it shows a toast and lists the details in its log.
+  seed names exists in the game. If something's missing, it shows a warning and lists the details in its log.
 - **Universal Tracker refuses the seed:** it needs the exact version of the extension file the seed was generated with. If a
   different version is installed, the error names both the expected and found versions.
 
@@ -130,9 +130,9 @@ game shows no warnings about missing content when you press Play, and play a lit
 New to Archipelago? Its [setup guide](https://archipelago.gg/tutorial/Archipelago/setup/en) covers installing it,
 making options files, generating and hosting.
 
-You're not required to change your mod's code (though adding challenges for your content makes for better seeds,
-see [Adding a challenge](#2-fill-in-what-the-game-cant-know)). You ship `<YourMod>.wildfrost.json`: `/generate`
-writes most of it, and you fill in a few things by hand, like what your challenges need, and renaming your clans from their internal names.
+You're not required to change your mod's code (though adding challenges for your content makes for better seeds, see [Adding a challenge](#2-fill-in-what-the-game-cant-know)). You ship `<YourMod>.wildfrost.json`.
+
+`/generate` writes most of it, and you fill in a few things by hand, like what your challenges need, and renaming your clans from their internal names.
 
 ## 1. Generate the file
 
