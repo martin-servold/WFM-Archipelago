@@ -3,6 +3,7 @@ from worlds.AutoWorld import WebWorld
 
 
 class WildfrostWebWorld(WebWorld):
+    # Reviewed by maintainer 2026-12-02
     game = "Wildfrost"
     theme = "ice"
     bug_report_page = "https://github.com/martin-servold/WFM-Archipelago/issues"

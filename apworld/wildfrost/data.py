@@ -26,11 +26,13 @@ _doc = json.loads(pkgutil.get_data(__package__ or __name__, BASE_FILE).decode("u
 
 
 def _row(entry: dict, **extra) -> tuple:
+    # Reviewed by maintainer 2026-12-02
     info = {**extra, **{k: v for k, v in entry.items() if k not in ("key", "name", "id")}}
     return entry["key"], entry["name"], entry["id"], info
 
 
 def _locations(section: dict) -> list:
+    # Reviewed by maintainer 2026-12-02
     """
     The checks: battles and challenges, then each "#2" (twins always come with their original, spares only
     when a seed needs room), made from its original's row: "<key>#2", "<name> #2", same info.
@@ -56,6 +58,7 @@ GROUPS: dict[str, list[str]] = {g: list(v) for g, v in _doc.get("groups", {}).it
 
 
 def _check_logic(logic: dict) -> dict:
+    # Reviewed by maintainer 2026-12-02
     """
     The logic section (PLAN.md §10, phase 3): kits, storm bell steps, goals, forcing and Reverse, written by
     hand. Checked here so a slip fails when the apworld loads rather than partway through a generation.

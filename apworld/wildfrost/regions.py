@@ -13,6 +13,7 @@ ORIGIN_REGION = "Snowdwell"
 
 
 def create_and_connect_regions(world: WildfrostWorld) -> None:
+    # Reviewed by maintainer 2026-12-02
     names = [ORIGIN_REGION, *AREA_REGIONS]
     regions = [Region(name, world.player, world.multiworld) for name in names]
     world.multiworld.regions += regions

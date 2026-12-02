@@ -19,6 +19,7 @@ BASE_GROUPS = {group: list(members) for group, members in GROUPS.items()}
 
 
 def _check_references(ext: extensions.Extension) -> None:
+    # Reviewed by maintainer 2026-12-02
     item_keys = {r[0] for r in data.ITEMS} | {r[0] for r in ext.items}
     cards = {r[0].removeprefix("card:") for r in data.CARDS} | {r[0].removeprefix("card:") for r in ext.cards}
     cards |= {info["card"].removeprefix("card:") for rows in (data.ITEMS, ext.items) for _, _, _, info in rows
@@ -34,10 +35,12 @@ def _check_references(ext: extensions.Extension) -> None:
     deck_cards = {c for source in (data.START_DECKS, ext.start_decks) for deck in source.values() for c in deck}
 
     def starts_with(card: str, what: str) -> None:
+        # Reviewed by maintainer 2026-12-02
         if card not in deck_cards and card not in groups:
             raise ExtensionError(f"{what}: no tribe starts with {card!r}")
 
     def group_or_cards(value, what: str) -> int:
+        # Reviewed by maintainer 2026-12-02
         """Checks a group name or card list; returns how many members it has."""
         if isinstance(value, str):
             if value not in groups:
@@ -49,6 +52,7 @@ def _check_references(ext: extensions.Extension) -> None:
         return len(set(value))
 
     def check(rule, what: str) -> None:
+        # Reviewed by maintainer 2026-12-02
         form = rule[0]
         if form in ("and", "or"):
             for child in rule[1]:
@@ -98,6 +102,7 @@ def _check_references(ext: extensions.Extension) -> None:
 
 
 def _merge() -> tuple[list, list, list]:
+    # Reviewed by maintainer 2026-12-02 :: Todo per mod groups to fix potential clashing
     locations, items, cards = list(data.LOCATIONS), list(data.ITEMS), list(data.CARDS)
     new_groups: dict[str, str] = {}  # a group an extension made -> that extension
     for mod, ext in list(extensions.LOADED.items()):
@@ -123,6 +128,7 @@ def _merge() -> tuple[list, list, list]:
     return locations, items, cards
 
 
+# Reviewed by maintainer 2026-12-02
 LOCATIONS, ITEMS, CARDS = _merge()
 # Storm points by bell: the base game's and every loaded extension's (a slot has only its own; see
 # WildfrostWorld.bell_points).

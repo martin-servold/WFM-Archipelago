@@ -29,6 +29,7 @@ VICTORY_ITEM = "Victory"
 
 
 def victory_location(clan: str) -> str:
+    # Reviewed by maintainer 2026-12-02
     return f"Victory ({CLANS[clan]})"
 
 
@@ -37,6 +38,7 @@ class WildfrostLocation(Location):
 
 
 def region_for(key: str, info: dict) -> str:
+    # Reviewed by maintainer 2026-12-02
     if key.startswith("battle:"):
         return AREA_REGIONS[info["area"]]
     # An extension's challenge names its own region.
@@ -46,6 +48,7 @@ def region_for(key: str, info: dict) -> str:
 
 
 def included(world: WildfrostWorld, info: dict, key: str = "") -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     With New Challenges, the challenges made for Archipelago replace the charm challenges' second checks.
     The True Final Boss checks only exist when the goal sends the player there. Sunbringer (beat it)
@@ -86,11 +89,13 @@ def included(world: WildfrostWorld, info: dict, key: str = "") -> bool:
 
 
 def filler_only(world: WildfrostWorld, info: dict) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """An excluded check: it only ever holds filler."""
     return (true_final_challenge(info) and sunbringer_excluded(world)) or bool(info.get("excluded"))
 
 
 def is_spare(world: WildfrostWorld, info: dict) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     A spare "#2" check: one a challenge only gets when the seed needs room (spare_checks). The charm
     challenges' own "#2"s are spares too with New Challenges, which take their place.
@@ -100,6 +105,7 @@ def is_spare(world: WildfrostWorld, info: dict) -> bool:
 
 
 def spare_checks(world: WildfrostWorld) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     Room for every item (PLAN.md §10): when a slot's mod extensions bring more items than it has checks,
     challenges get spare "#2" checks, picked at random, as many as needed, then regular battles do (the
@@ -146,11 +152,13 @@ def spare_checks(world: WildfrostWorld) -> set[str]:
 
 
 def true_final_challenge(info: dict) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """A challenge that is the True Final Boss fight itself: its row's "true_final" (Sunbringer, ours)."""
     return bool(info.get("true_final")) and "internal" in info
 
 
 def sunbringer_excluded(world: WildfrostWorld) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     Sunbringer, or any challenge that is the True Final Boss fight (true_final_challenge), is filler only
     when the goal is a plain win (any number of clans), which it lies past, or a single True Final Boss
@@ -165,6 +173,7 @@ FILLER_FLOOR = 0.15
 
 
 def dropped_seconds(world: WildfrostWorld) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     The other way round from spare_checks (the user's calls, 2026-11-25): a seed with far more checks than items
     drops "#2" checks, a whole group at a time so seeds stay consistent: the bosses' first, then the charm
@@ -200,11 +209,13 @@ BATTLE_DROP_TRIBES = 5
 
 
 def regular_battle(key: str, info: dict) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """A battle check that isn't a boss, the True Final Boss or a "#2"."""
     return key.startswith("battle:") and not info.get("second") and not info.get("boss") and not info.get("true_final")
 
 
 def drop_regular_battles(world: WildfrostWorld) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     A slot with BATTLE_DROP_TRIBES or more tribes drops every tribe's regular battles, keeping the bosses (the
     user's calls, 2026-11-27): each tribe brings a full set of battles but no bells, so a large pool (Companion
@@ -238,6 +249,7 @@ def drop_regular_battles(world: WildfrostWorld) -> bool:
 
 
 def create_all_locations(world: WildfrostWorld) -> None:
+    # Reviewed by maintainer 2026-12-02
     if getattr(world, "battles_dropped", None) is None:
         drop_regular_battles(world)
     if getattr(world, "spare_checks", None) is None:  # Universal Tracker's rebuild has them from slot_data

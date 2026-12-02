@@ -13,6 +13,7 @@ from . import options as wildfrost_options  # renamed: World.options is taken
 
 
 def force_points(slot_data: Mapping[str, Any]) -> int:
+    # Reviewed by maintainer 2026-12-02
     """
     Force Storm Bells Up To from slot_data. Seeds from before it had two toggles, Force Storm Bells (the
     full limit) and Force Overcrank, each adding a pack to the wins: both are 22 (two packs), either one
@@ -25,6 +26,7 @@ def force_points(slot_data: Mapping[str, Any]) -> int:
 
 
 def read_location_rules(value: str) -> dict:
+    # Reviewed by maintainer 2026-12-02
     """slot_data "location_rules" back as a dict: "gz:" + base64 of gzipped JSON, or (0.4.1) plain JSON."""
     if value.startswith("gz:"):
         value = gzip.decompress(base64.b64decode(value[3:])).decode("utf-8")
@@ -32,6 +34,7 @@ def read_location_rules(value: str) -> dict:
 
 
 def chosen_extensions(names) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     The Mod Content option's extensions, each installed and loaded, or an error that says why not. A name matches
     exactly, or else ignoring case (the user's call, 2026-11-27: "companion start" finds "Companion Start"); the
@@ -51,6 +54,7 @@ def chosen_extensions(names) -> set[str]:
 
 
 def _extension_name(name: str) -> str:
+    # Reviewed by maintainer 2026-12-02
     """A Mod Content name as an extension spells it: itself if that's one, else the one name matching it ignoring case."""
     if name in extensions.LOADED or name in extensions.FAILED:
         return name
@@ -62,6 +66,7 @@ def _extension_name(name: str) -> str:
 
 
 def rebuilt_extensions(slot_data: Mapping[str, Any]) -> set[str]:
+    # Reviewed by maintainer 2026-12-02 slot_data caries Mod name, Guid, version and hash for compare
     """
     Universal Tracker's rebuild: the seed's extensions must be installed here as the same files, or the
     rebuilt logic would quietly differ from the seed's (PLAN.md §10).
@@ -82,11 +87,13 @@ def rebuilt_extensions(slot_data: Mapping[str, Any]) -> set[str]:
 
 
 def progression_direction(slot_data: Mapping[str, Any]) -> int:
+    # Reviewed by maintainer 2026-12-02
     """Progression Direction from slot_data (0 forward, 1 reverse); seeds before 0.3.0 sent it as "storm_bells"."""
     return slot_data.get("progression_direction", slot_data.get("storm_bells", 0))
 
 
 class WildfrostWorld(World):
+    # Reviewed by maintainer 2026-12-02
     """
     Wildfrost is a tactical roguelike deckbuilder set in a frozen world.
     Battles and challenges send checks; every card and companion (in packs), charm (one by one), pet and tribe comes from the multiworld.
@@ -138,6 +145,7 @@ class WildfrostWorld(World):
     starting_tribe_name: str = ""
 
     def set_tribes(self, classes: list[str] | None = None) -> None:
+        # Reviewed by maintainer 2026-12-02
         """
         This slot's tribes: the vanilla three and its extensions', narrowed by the Tribes option (the user's call,
         2026-11-24: Modded Only runs a mod's tribes alone). Universal Tracker's rebuild passes slot_data's.
@@ -162,6 +170,7 @@ class WildfrostWorld(World):
         self.tribes_limited = len(self.tribes) < len(available)
 
     def pick_modded_tribes(self, tribes: list[str]) -> list[str]:
+        # Reviewed by maintainer 2026-12-02
         """
         Modded Clans (the user's call, 2026-11-27: Another Snowfall alone brings 13 tribes): each mod keeps half or a
         quarter of its tribes in the seed, rounded up, picked at random. The vanilla three aren't touched.
@@ -179,6 +188,7 @@ class WildfrostWorld(World):
         return [tribe for tribe in tribes if tribe in locations.BASE_CLANS or tribe in kept]
 
     def choose_starting_tribe(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         """
         Starting Tribe: a vanilla one, or with Any Tribe one of the slot's tribes, an extension's included. A
         vanilla one the Tribes option left out gives way to one of the slot's tribes at random.
@@ -194,17 +204,20 @@ class WildfrostWorld(World):
         self.starting_tribe_name = locations.CLANS[tribe]
 
     def limit_clans_required(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         """Goal Clans Required counts the slot's tribes; past them, it means every one."""
         if self.options.clans_required.value > len(self.tribes):
             self.options.clans_required.value = len(self.tribes)
 
     def set_bells(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         """This slot's storm bells, and the True Final Boss threshold they can reach (PLAN.md §10)."""
         self.bell_points = {name: points for name, points in content.BELL_POINTS.items()
                             if name not in self.removed["bells"] and (name in content.BASE_BELLS or any(
                                 name in extensions.LOADED[mod].bells for mod in self.extensions))}
         reachable = sum(self.bell_points.values())
         self.true_final_points = min(rules.TRUE_FINAL_POINTS, reachable)
+        # How many progressive storm bells reach the True Final Boss's threshold
         self.true_final_bells = max(1, -(-self.true_final_points // rules.POINTS_PER_LEVEL))
         if self.true_final_points < rules.TRUE_FINAL_POINTS:
             logging.warning(f"Wildfrost: {self.player_name}'s storm bells reach {reachable} storm points with "
@@ -212,6 +225,11 @@ class WildfrostWorld(World):
                             f"{self.true_final_points}")
 
     def removals(self) -> dict[str, set[str]]:
+        # Reviewed by maintainer 2026-12-02
+        """
+        The base game's content those extensions take out, by extensions.REMOVE_KINDS. Raises an error if
+        together they remove every boss of a given tier.
+        """
         removed = {kind: set() for kind in extensions.REMOVE_KINDS}
         for mod in self.extensions:
             for kind, names in extensions.LOADED[mod].removes.items():
@@ -225,10 +243,16 @@ class WildfrostWorld(World):
         return removed
 
     def uses(self, info: Mapping[str, Any]) -> bool:
+        # Reviewed by maintainer 2026-12-02
         """Whether a row (location, item or card info) is in this slot's game: ours, or a chosen extension's."""
         return "ext" not in info or info["ext"] in self.extensions
 
     def generate_early(self) -> None:
+        # Reviewed by maintainer 2026-12-02
+        """
+        Reads the slot's options and packs from re_gen_passthrough (Universal Tracker's rebuild) or else
+        chooses sets the up in generation.
+        """
         slot_data = getattr(self.multiworld, "re_gen_passthrough", {}).get(self.game)
         if slot_data:
             self.options.goal.value = slot_data["goal"]
@@ -286,22 +310,28 @@ class WildfrostWorld(World):
         self.multiworld.push_precollected(self.create_item(self.starting_pet))
 
     def create_regions(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         regions.create_and_connect_regions(self)
         locations.create_all_locations(self)
 
     def set_rules(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         rules.set_all_rules(self)
 
     def create_items(self) -> None:
+        # Reviewed by maintainer 2026-12-02
         items.create_all_items(self)
 
     def create_item(self, name: str) -> items.WildfrostItem:
+        # Reviewed by maintainer 2026-12-02
         return items.create_item(self, name)
 
     def get_filler_item_name(self) -> str:
+        # Reviewed by maintainer 2026-12-02
         return items.filler_name(self)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
+        # Reviewed by maintainer 2026-12-02
         # The client matches game events to these keys ("battle:<area>:<BattleData>:<ClassData>",
         # "challenge:<ChallengeData>") instead of rebuilding display names, so renaming a location
         # never breaks the client. card_kinds tells it which reward pool (Item, Companion, Charm) to

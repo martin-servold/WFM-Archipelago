@@ -26,6 +26,7 @@ TRAP_NAMES = [name for _, name, _, info in ITEMS if info["kind"] == "Trap"]
 
 
 def filler_name(world: WildfrostWorld) -> str:
+    # Reviewed by maintainer 2026-12-02
     if world.random.randint(1, 100) <= world.options.trap_percentage.value:
         return world.random.choice(TRAP_NAMES)
     return world.random.choice(FILLER_NAMES)
@@ -61,15 +62,18 @@ class WildfrostItem(Item):
 
 
 def forward(world: WildfrostWorld) -> bool:
+    # Reviewed by maintainer 2026-12-02
     return world.options.progression_direction != world.options.progression_direction.option_reverse
 
 
 def bells_are_filler(world: WildfrostWorld) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """A forward Final Boss goal: bells gate nothing there, they only raise (and force) the difficulty."""
     return world.goal_sized_bells and forward(world) and world.options.goal == world.options.goal.option_final_boss
 
 
 def storm_bells_in_pool(world: WildfrostWorld) -> int:
+    # Reviewed by maintainer 2026-12-02
     """
     Bell levels in the pool, before Extra Storm Bells (decided by the user 2026-11-08: with all 11 in a
     forward True Final Boss seed, the 5 it needs came early). Forward True Final Boss seeds, any number of
@@ -83,6 +87,7 @@ def storm_bells_in_pool(world: WildfrostWorld) -> int:
 
 
 def named_items(world: WildfrostWorld) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     Items a rule names by key (["has", ...], ["all", ...], ["any", ...]) in a challenge this slot can have: its
     extensions' and, with New Challenges, ours. Pets and map events are only useful unless one is named, then
@@ -114,6 +119,7 @@ def named_items(world: WildfrostWorld) -> set[str]:
 
 
 def create_item(world: WildfrostWorld, name: str) -> WildfrostItem:
+    # Reviewed by maintainer 2026-12-02
     progression = KIND_BY_NAME[name] in ("Pet", "Event") and name in named_items(world)
     classification = ItemClassification.progression if progression else CLASSIFICATION_BY_KIND[KIND_BY_NAME[name]]
     if name == STORM_BELL and bells_are_filler(world):
@@ -122,6 +128,7 @@ def create_item(world: WildfrostWorld, name: str) -> WildfrostItem:
 
 
 def drawn_clans(world: WildfrostWorld) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     The reward pools this slot's tribes draw from (content.DRAWS): General, each tribe's own, and the clans an
     extension's tribe shares, plus the clans of the cards its own pools reuse (content.BONUS, not counted in logic).
@@ -135,6 +142,7 @@ def drawn_clans(world: WildfrostWorld) -> set[str]:
 
 
 def full_clans(world: WildfrostWorld) -> set[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     The clans this slot's tribes draw in full (content.DRAWS): all their packs and charms are in the seed. A clan in
     drawn_clans only for cards a tribe's pools reuse (content.BONUS) brings just those cards (bonus_cards).
@@ -146,6 +154,7 @@ def full_clans(world: WildfrostWorld) -> set[str]:
 
 
 def bonus_cards(world: WildfrostWorld) -> frozenset[str]:
+    # Reviewed by maintainer 2026-12-02
     """
     The other clans' cards this slot's tribes' pools reuse (content.TRIBE_REUSES): in a clan no tribe here draws
     in full, only these are dealt into its packs, and only their charms are items (the user's call, 2026-11-29: the
@@ -159,6 +168,7 @@ BONUS_PACK_SIZE = 3
 
 
 def fill_packs(world: WildfrostWorld) -> dict[str, list[str]]:
+    # Reviewed by maintainer 2026-12-02
     """
     Deal each clan's cards of one kind into that group's packs, shuffled per seed. The cards are
     spread evenly (13 into 5 packs is 3, 3, 3, 2, 2 rather than 3, 3, 3, 3, 1), and which packs are
@@ -208,6 +218,7 @@ STARTING_TRIBES = ["Snowdwellers", "Shademancers", "Clunkmasters"]
 
 
 def starting_tribe(world: WildfrostWorld) -> str:
+    # Reviewed by maintainer 2026-12-02
     """The starting tribe's item name."""
     return getattr(world, "starting_tribe_name", None) or STARTING_TRIBES[world.options.starting_tribe.value]
 
@@ -216,11 +227,13 @@ PET_NAMES = [name for name, kind in KIND_BY_NAME.items() if kind == "Pet"]
 
 
 def pet_names(world: WildfrostWorld) -> list[str]:
+    # Reviewed by maintainer 2026-12-02
     """The pets this slot can have: ours, and those of the extensions it uses (PLAN.md §10)."""
     return [name for name in PET_NAMES if world.uses(INFO_BY_NAME[name]) and in_seed(world, name)]
 
 
 def in_seed(world: WildfrostWorld, name: str) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     Whether an item is in this slot's pool: not from an extension it didn't pick, not a charm an extension
     removes, and not a pack left empty by removed cards (PLAN.md §10).
@@ -241,6 +254,7 @@ def in_seed(world: WildfrostWorld, name: str) -> bool:
 
 
 def real_item_count(world: WildfrostWorld) -> int:
+    # Reviewed by maintainer 2026-12-02
     """The items create_all_items puts in the pool before filler."""
     start = {starting_tribe(world), world.starting_pet}
     count = sum(1 for name, kind in KIND_BY_NAME.items()
@@ -249,6 +263,7 @@ def real_item_count(world: WildfrostWorld) -> int:
 
 
 def shrink_extension_packs(world: WildfrostWorld) -> bool:
+    # Reviewed by maintainer 2026-12-02
     """
     One pack fewer for the extension group (clan, kind, mod) with the most packs, its cards dealt again
     into the rest (fuller packs; the user's fallback, 2026-11-15). False when each group is down to one.
@@ -269,6 +284,7 @@ def shrink_extension_packs(world: WildfrostWorld) -> bool:
 
 
 def create_all_items(world: WildfrostWorld) -> None:
+    # Reviewed by maintainer 2026-12-02
     # No card is unlocked from the start: every card arrives in a pack. The starting tribe and pet are
     # in the starting inventory (world.generate_early), so they're left out here.
     start = {starting_tribe(world), world.starting_pet}

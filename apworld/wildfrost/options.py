@@ -2,7 +2,7 @@ import random
 from dataclasses import dataclass
 
 from Options import Choice, DeathLink, DefaultOnToggle, OptionSet, PerGameCommonOptions, Range, Toggle, Visibility
-
+# Reviewed by maintainer 2026-12-02
 
 class Goal(Choice):
     """

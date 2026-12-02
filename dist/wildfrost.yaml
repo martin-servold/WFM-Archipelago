@@ -1,10 +1,10 @@
 # Wildfrost player settings for Archipelago (apworld 0.5.0).
-# The easiest way to make this file is the Archipelago Launcher's Options Creator: pick Wildfrost, set your
-# options, then Export. To use this template instead, change the values below, save it in your Archipelago
-# Players folder and generate as usual. Every value shown is the default.
+# The easiest way to make this file is the Archipelago Launcher's Options Creator: pick Wildfrost, 
+# set your options, then Export. To use this template instead, change the values below, 
+# save it in your Archipelago Players folder and generate. Every value shown is the default.
 #
-# Your starting tribe is picked at random from every tribe in the seed (mod tribes included); the other
-# tribes are items you find in the multiworld.
+# Your starting tribe is picked at random from every tribe in the seed (mod tribes included); 
+# the other tribes are items you find in the multiworld.
 
 # Your slot name: what you type into the mod's connect popup. 16 characters at most.
 name: Player1
@@ -21,13 +21,13 @@ Wildfrost:
   #            and Goal and Force Storm Bells Up To are ignored.
   progression_direction: forward
 
-  # The win each clan needs.
+  # The type of win each clan needs.
   #   final_boss: win a run. Storm Bells are filler that only raise the difficulty.
   #   true_final_boss: beat the True Final Boss (10 storm points of bells).
   #   overcranked_true_final_boss: beat the True Final Boss on an Overcranked run (all 11 bells).
   goal: true_final_boss
 
-  # How many clans (tribes) must reach the goal, each in a run of its own. 1 to 30; a number above
+  # How many clans (tribes) must reach the goal. 1 to 30; a number above
   # the tribes in your seed (3 without mods) means every tribe.
   clans_required: 1
 
@@ -38,20 +38,16 @@ Wildfrost:
   extra_storm_bells: 1
 
   # Makes runs use the storm bells you've earned: a run won't start until you've rung bells up to
-  # your limit or this many storm points, whichever is lower. 0 to 22; 0 turns it off, 22 also forces
-  # Overcrank once you have every bell. Odd numbers count as the even number below.
+  # your limit or this many storm points, whichever is lower. 0 to 22; 0 turns it off. Odd numbers are rounded down.
   force_storm_bells_up_to: 10
 
   # --- Items and checks ---
 
-  # Percentage (0 to 100) of filler items that are traps: losing Bling, Slapcrackers on your units,
-  # a Berry Bell for the enemy, Demonize on one of your units, or Teeth for an enemy. The rest of the
+  # Percentage (0 to 100) of filler items that are traps. The rest of the
   # filler is Bling and helpful boons.
   trap_percentage: 10
 
-  # Base-game challenges that unlock a charm are two checks each.
-  #   true: the second check is one of 25 new challenges made for Archipelago.
-  #   false: each of those challenges counts twice.
+  # Extra challanges beyond the ones in vanilla Wildfrost. Helps diversify the multiworld.
   new_challenges: true
 
   # --- Other mods ---
@@ -59,17 +55,22 @@ Wildfrost:
   # Content from other Wildfrost mods, by their extension's name, for example ["MyMod"]. Each needs its
   # <Mod>.wildfrost.json file next to wildfrost.apworld on the computer that generates, and the mod
   # loaded in your game. [] means the base game only.
+  # Example: 
+  # mod_content:
+  #   - Companion Start
+  #   - MyMod
   mod_content: []
 
   # Which tribes the seed has.
   #   all: the vanilla three plus your mods' tribes.
-  #   vanilla_only: Snowdwellers, Shademancers and Clunkmasters (mods still add cards, battles and
-  #                 challenges).
-  #   modded_only: only your mods' tribes. Needs a mod with tribes.
+  #   vanilla_only: Snowdwellers, Shademancers and Clunkmasters (mods still add cards, 
+  #                 battles and challenges).
+  #   modded_only: only your mods' tribes. Needs a mod with tribes. 
+  #                If no modded tribes are available, the seed will error on generation.
   tribes: all
 
   # How many of each mod's tribes are used, picked at random: all, half or quarter (rounded up, so
-  # each mod keeps at least one). For mods with many tribes.
+  # each mod keeps at least one). For mods with many tribes that would create a longer than expected seed. 
   modded_clans: all
 
   # --- Quality of life ---
@@ -87,18 +88,19 @@ Wildfrost:
 
   # --- Death Link ---
 
-  # true: when you die, everyone with Death Link dies, and the other way around.
+  # true: when you lose a run, everyone with Death Link dies, and the other way around.
   death_link: false
 
   # With Death Link on, how hard a received death hits: this percentage (0 to 100) of your leader's max
-  # health, at the next battle. If your leader survives, you also get a Gunk Fruit for the rest of the
-  # run. 100: every received death ends your run. 0: only the Gunk Fruit.
+  # health, at the next battle. If your leader survives, you also get a Gunk Fruit for the rest of the run. 
+  # 100: every received death ends your run. 0: only the Gunk Fruit.
   death_link_damage_percent: 100
 
   # --- Standard Archipelago options ---
 
-  # How much the multiworld moves your progression items earlier, to avoid getting stuck. 0 to 99.
+  # How much the multiworld moves your progression items earlier, to avoid getting stuck. 0 (harder) to 99 (easier).
   progression_balancing: 50
 
-  # full: every location and item can be reached. minimal: only what your goal needs.
+  # full: every location and item can be reached in logic at some point. 
+  # minimal: only what your goal needs is required to be in logic.
   accessibility: full

@@ -5,6 +5,7 @@ their cards to these and define new ones (PLAN.md §10). content.py appends exte
 in place, so the rules see them; a card from an extension a slot didn't pick has no pack in that seed,
 and rules.CardRules skips it.
 """
+# Reviewed by maintainer 2026-12-02
 
 from . import data
 
