@@ -313,7 +313,9 @@ class TestExtensionFile(unittest.TestCase):
         self.assert_refused(doc, f"rules nest more than {extensions.MAX_RULE_DEPTH} deep")
 
     def test_removes_names_base_game_content(self) -> None:
-        self.assert_refused({**sample(), "removes": {"cards": ["NotACard"]}}, "doesn't have: NotACard")
+        self.assert_refused({**sample(), "removes": {"cards": ["NotACard"]}}, "'NotACard' isn't in the base game's cards")
+        # A charm under cards is pointed to charms.
+        self.assert_refused({**sample(), "removes": {"cards": ["CardUpgradeInk"]}}, "'CardUpgradeInk' is in charms")
         self.assert_refused({**sample(), "removes": {"tribes": ["Basic"]}}, "removes takes")
 
     def test_each_boss_tier_keeps_a_boss(self) -> None:

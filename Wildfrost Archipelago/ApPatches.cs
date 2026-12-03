@@ -650,6 +650,9 @@ namespace WildfrostArchipelago
                 CurseCharms.PutBack(node, curses);
                 foreach (string card in secrets) SecretCards.PutBack(node, card, "Kept {0} in the re-rolled node");
                 SecretCards.Repair(node);
+                // The game saved when the leader moved here, before this draw; without a save now, quitting
+                // in the node (a shop) and continuing drew it again (found by the user 2026-12-02).
+                Campaign.PromptSave();
                 yield return AnnounceBling(node, enter);
             }
 
@@ -669,6 +672,7 @@ namespace WildfrostArchipelago
                     EmptyPoolNodes.AtEntry = false;
                 }
                 KeepBossCrown(node, crown);
+                Campaign.PromptSave();  // as in Reroll: kept if the game is quit in the fight
             }
 
             // The cursed crowns storm bell (ScriptCurseCrowns) curses crowns once the map is made: a

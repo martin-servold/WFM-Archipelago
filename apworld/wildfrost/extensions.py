@@ -2,9 +2,10 @@
 Extension files: content from other Wildfrost mods (PLAN.md §10, built from 2026-11-15).
 
 A mod's creator ships one `<Mod>.wildfrost.json` file; the player who generates puts it loose in
-Archipelago's custom_worlds folder, beside wildfrost.apworld (Archipelago only picks up .apworld files
-and folders there, so the file is left alone). Approved mods' files can instead ship inside the apworld, in
-OFFICIAL_DIR; a loose file of the same mod with a higher version overrides a built-in one (load). It's read here when the apworld is imported, before the
+Archipelago's custom_worlds folder, beside wildfrost.apworld.
+Approved mods' files can instead ship inside the apworld, in
+OFFICIAL_DIR; a loose file of the same mod with a higher version overrides a built-in one (load). 
+It's read here when the apworld is imported, before the
 world class is built, so its items and locations join the data package. Each slot then picks which
 installed extensions it uses with the Mod Content option; content of an extension a slot didn't pick is
 never in that slot's seed.
@@ -61,7 +62,7 @@ Format 1:
   "retired": {"items": {"pack:Basic:Item:MyMod-4": 106009}, "locations": {}}
 }
 
-Pack and charm rows (the user's call, 2026-11-25) need only "key" and "id" too. A pack's clan and kind are in its
+Pack and charm rows (the user's call, 2026-11-25) need only "key" and "id". A pack's clan and kind are in its
 key (pack:<clan>:<Companion/Item>:<mod>-<n>), and it's named "<mod> <clan label> <kind> Pack <n>" (a tribe's by its
 item name); a themed pack may have its own name, and needs one if its key doesn't end in a number. A charm's key is
 charm:<clan>:<its CardUpgradeData>, and it's named as that card. Listed fields win, if they match the key.
@@ -127,6 +128,7 @@ BLOCK_SIZE = 2_000  # the user's call, 2026-11-15
 
 
 def block_for(guid: str, salt: int = 0) -> int:
+    # Reviewed by maintainer 2026-12-02
     """
     A mod's ID block: the first 4 bytes of the SHA-256 of its GUID (with "#<salt>" when the salt isn't 0).
     Up to 2^32 blocks keeps IDs under 9 * 10^12, well inside Archipelago's 2^53. Mirrored in the client's
@@ -153,6 +155,9 @@ RULE_FORMS = ("has", "all", "any", "packs", "and", "or", "card", "cards", "with"
 CLAN_KIT_KEYS = {"clan": str, "companions": int, "items": int, "charms": int, "cards": int, "forced_extra": bool,
                  "area_kit": bool, "starts_with": str}
 REMOVE_KINDS = ("cards", "charms", "battles", "challenges", "bells", "pets")
+# An internal name of each kind, for the error when removes names something else (as in EXTENSIONS.md).
+REMOVE_EXAMPLES = {"cards": "Egg", "charms": "CardUpgradeInk", "battles": "Mimiks", "challenges": "Challenge Charm 23",
+                   "bells": "9.MoreEnemiesInBossBattles", "pets": "BerryPet"}
 CARD_SECTIONS = {"companions": "Companion", "items": "Item", "charms": "Charm"}
 
 
@@ -186,6 +191,7 @@ for _key, _, _, _info in data.LOCATIONS:
 
 
 def own_boss_tiers(ext: "Extension") -> set[int]:
+    # Reviewed by maintainer 2026-12-02
     """The boss tiers an extension has battles of its own in."""
     return {info["tier"] for key, _, _, info in ext.locations
             if key.startswith("battle:") and not key.endswith("#2") and _battle_name(key) not in BASE_BATTLES
@@ -193,11 +199,13 @@ def own_boss_tiers(ext: "Extension") -> set[int]:
 
 
 def empty_boss_tiers(removed_battles: set[str], own_tiers: set[int]) -> list[int]:
+    # Reviewed by maintainer 2026-12-02
     """Boss tiers left with no boss: every base one removed and none of the mods' own there."""
     return sorted(tier for tier, bosses in BOSS_TIERS.items() if bosses <= removed_battles and tier not in own_tiers)
 
 
 def boss_tier_names(tiers: list[int]) -> str:
+    # Reviewed by maintainer 2026-12-02
     return ", ".join(f"map tier {t} ({', '.join(sorted(BOSS_TIERS[t]))})" for t in tiers)
 
 
@@ -220,12 +228,14 @@ PACK_LABELS = {"General": "General", "Basic": "Snowdweller", "Magic": "Shademanc
 
 
 def battle_name(area: int, boss: bool, title: str, tribe_name: str) -> str:
+    # Reviewed by maintainer 2026-12-02
     """A battle check's name, as the base game's are made."""
     return f"Area {area + 1} {'Boss' if boss else 'Battle'} - {title} ({tribe_name})"
 
 
 @dataclass
 class Extension:
+    # Reviewed by maintainer 2026-12-02
     mod: str
     guid: str
     version: str
@@ -250,6 +260,7 @@ class Extension:
 
 
 def folders() -> list[str]:
+    # Reviewed by maintainer 2026-12-02
     override = os.environ.get(FOLDER_ENV)
     if override:
         return [f for f in override.split(os.pathsep) if f]
@@ -262,12 +273,14 @@ def folders() -> list[str]:
 
 
 def _require(value, kind, what: str):
+    # Reviewed by maintainer 2026-12-02
     if not isinstance(value, kind) or isinstance(value, bool) and kind is not bool:
         raise ExtensionError(f"{what} should be {kind.__name__ if isinstance(kind, type) else kind}")
     return value
 
 
 def _rows(value, what: str) -> list:
+    # Reviewed by maintainer 2026-12-02
     """A list of objects (a section's rows)."""
     _require(value, list, what)
     for i, row in enumerate(value):
@@ -283,10 +296,25 @@ def _text(value, what: str) -> str:
 
 
 def _count(value) -> bool:
+    # Reviewed by maintainer 2026-12-02
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
+def _str_list(value) -> bool:
+    # Reviewed by maintainer 2026-12-02
+    """A list of names (cards, clans): its members must be strings, or the later checks (content.py) fail with a
+    TypeError or AttributeError instead of leaving the extension out (found in review, 2026-12-02)."""
+    return isinstance(value, list) and all(isinstance(c, str) for c in value)
+
+
+def _group_or_cards(value) -> bool:
+    # Reviewed by maintainer 2026-12-02
+    """A group name, or a list of card names."""
+    return isinstance(value, str) or _str_list(value)
+
+
 def check_rule(rule, what: str, clans: tuple = CLAN_NAMES, depth: int = 1) -> None:
+    # Reviewed by maintainer 2026-12-02 :: Added _group_or_cards and _str_list to cover edge case bad inputs from extension rules. 
     """
     Checks a rule's shape; which items and cards it names is checked once every file is read. clans: the
     clans it may name (General and the vanilla three, and the extension's own tribes).
@@ -313,14 +341,14 @@ def check_rule(rule, what: str, clans: tuple = CLAN_NAMES, depth: int = 1) -> No
         raise ExtensionError(f"{what}: [\"packs\", clan, Companion/Item/Charm/\"\", count]")
     elif form == "card" and not (len(rule) == 2 and isinstance(rule[1], str)):
         raise ExtensionError(f"{what}: [\"card\", card name]")
-    elif form == "two_of" and not (len(rule) == 2 and isinstance(rule[1], (str, list))):
+    elif form == "two_of" and not (len(rule) == 2 and _group_or_cards(rule[1])):
         raise ExtensionError(f"{what}: [\"two_of\", group name or [card name, ...]]")
-    elif form == "any_card" and not (len(rule) in (2, 3) and isinstance(rule[1], (str, list))
-                                     and (len(rule) == 2 or isinstance(rule[2], list) and set(rule[2]) <= set(clans))):
+    elif form == "any_card" and not (len(rule) in (2, 3) and _group_or_cards(rule[1])
+                                     and (len(rule) == 2 or _str_list(rule[2]) and set(rule[2]) <= set(clans))):
         raise ExtensionError(f"{what}: [\"any_card\", group name or [card name, ...]] (and optionally [clan, ...])")
-    elif form == "cards" and not (len(rule) == 2 and isinstance(rule[1], list) and rule[1]):
+    elif form == "cards" and not (len(rule) == 2 and _str_list(rule[1]) and rule[1]):
         raise ExtensionError(f"{what}: [\"cards\", [card name, ...]], cards together")
-    elif form == "with" and not (len(rule) == 3 and isinstance(rule[1], str) and isinstance(rule[2], (str, list))):
+    elif form == "with" and not (len(rule) == 3 and isinstance(rule[1], str) and _group_or_cards(rule[2])):
         raise ExtensionError(f"{what}: [\"with\", card name, group name or [card name, ...]]")
     elif form == "trait" and not (len(rule) == 2 and isinstance(rule[1], str) and rule[1]):
         raise ExtensionError(f"{what}: [\"trait\", trait name] (a card with it, or a clan whose leaders have it)")
@@ -341,6 +369,7 @@ def check_rule(rule, what: str, clans: tuple = CLAN_NAMES, depth: int = 1) -> No
 
 
 def parse(path: str, raw: bytes) -> Extension:
+    # Reviewed by maintainer 2026-12-02
     if len(raw) > MAX_FILE_BYTES:
         raise ExtensionError(f"the file is over {MAX_FILE_BYTES // (1024 * 1024)} MB")
     try:
@@ -664,7 +693,15 @@ def parse(path: str, raw: bytes) -> Extension:
             raise ExtensionError(f"removes.{kind} should be a list of names")
         unknown = [n for n in names if n not in BASE_NAMES[kind]]
         if unknown:
-            raise ExtensionError(f"removes.{kind} names what the base game doesn't have: {', '.join(unknown)}")
+            # Say what was wrong (the user's call, 2026-12-02): most likely a name as shown in game, a name under
+            # the wrong kind, or the mod's own content.
+            misplaced = [f"{n!r} is in {other}" for n in unknown for other in REMOVE_KINDS
+                         if other != kind and n in BASE_NAMES[other]]
+            raise ExtensionError(
+                f"removes.{kind}: {', '.join(map(repr, unknown))} isn't in the base game's {kind}. "
+                + (f"Move it: {'; '.join(misplaced)}. " if misplaced else "")
+                + f"Use the game's internal name (like {REMOVE_EXAMPLES[kind]!r}), not the name shown in game; "
+                "only base-game content can be removed (leave your own out of the file instead)")
         if kind == "battles":
             empty = empty_boss_tiers(set(names), own_boss_tiers(ext))
             if empty:
@@ -695,6 +732,7 @@ def parse(path: str, raw: bytes) -> Extension:
 
 
 def _check_against(ext: Extension, keys: set, names: set, item_ids: set, loc_ids: set, card_keys: set) -> None:
+    # Reviewed by maintainer 2026-12-02
     """No clash with what's already loaded (ours, then earlier extensions), nor within the file itself."""
     keys, names, item_ids, loc_ids, card_keys = set(keys), set(names), set(item_ids), set(loc_ids), set(card_keys)
     for key, name, item_id, _ in ext.items:
@@ -720,6 +758,7 @@ def _check_against(ext: Extension, keys: set, names: set, item_ids: set, loc_ids
 
 
 def official_files() -> list[tuple[str, bytes]]:
+    # Reviewed by maintainer 2026-12-02
     """The extension files built into the apworld (OFFICIAL_DIR): (where it is, its bytes). Read through the
     package, so they're found inside the .apworld zip too."""
     try:
@@ -734,12 +773,14 @@ def official_files() -> list[tuple[str, bytes]]:
 
 
 def version_key(version: str) -> tuple[int, ...]:
+    # Reviewed by maintainer 2026-12-02
     """Versions compare by their numbers in order (1.10 is newer than 1.9); one without numbers is oldest."""
     return tuple(int(n) for n in re.findall(r"\d+", version))
 
 
 def load(paths: list[str] | None = None,
          official: list[tuple[str, bytes]] | None = None) -> tuple[dict[str, Extension], dict[str, str]]:
+    # Reviewed by maintainer 2026-12-02
     """Reads every extension file; returns the loaded ones by mod name and the failed ones' errors.
 
     Built-in files come first, then the loose ones. When a loose file is the same mod (same GUID) as a built-in
