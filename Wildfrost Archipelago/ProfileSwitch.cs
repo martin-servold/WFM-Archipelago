@@ -80,6 +80,7 @@ namespace WildfrostArchipelago
     {
         private static void Postfix(WildfrostMod[] enabled)
         {
+            OtherMod.ModsSaved(enabled);
             string own = ApMode.ReturnProfile;
             if (!ApMode.Active || own == null || enabled == null) return;
             try

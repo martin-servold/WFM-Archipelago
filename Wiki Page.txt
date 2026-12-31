@@ -5,8 +5,8 @@
 |publisher = {{wp|Chucklefish}}
 |ap-maintainer = martin-servold
 |ap-status = Custom
-|ap-infolink = [https://github.com/martin-servold/WFM-Archipelago/blob/main/apworld/wildfrost/docs/en_Wildfrost.md GitHub]
-|ap-setuplink = [https://github.com/martin-servold/WFM-Archipelago/blob/main/apworld/wildfrost/docs/setup_en.md GitHub]
+|ap-infolink = [https://github.com/martin-servold/WFM-Archipelago/blob/main/apworld/wildfrost_zoomlin/docs/en_Wildfrost%20Zoomlin.md GitHub]
+|ap-setuplink = [https://github.com/martin-servold/WFM-Archipelago/blob/main/apworld/wildfrost_zoomlin/docs/setup_en.md GitHub]
 |ap-repolink = [https://github.com/martin-servold/WFM-Archipelago GitHub]
 |ap-download = [https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900 Steam Workshop]
 |ap-aidisclosure = [[:File:Wildfrost AI Disclosure.png|Read here]]

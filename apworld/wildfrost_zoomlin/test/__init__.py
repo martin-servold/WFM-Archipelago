@@ -15,7 +15,7 @@ class WildfrostTestBase(WorldTestBase):
     precollected_items.
     """
 
-    game = "Wildfrost"
+    game = "Wildfrost Zoomlin"
     world: WildfrostWorld
     options = {"starting_tribe": "snowdwellers", "goal": "final_boss", "clans_required": 3,
                "extra_storm_bells": 0, "force_storm_bells_up_to": 0, "trap_percentage": 0, "new_challenges": False}

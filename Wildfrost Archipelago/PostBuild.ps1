@@ -21,8 +21,10 @@ Move-Item -Path $dllTemp -Destination $dllDest -Force
 
 Copy-Item -Path $IconPath -Destination $ModRoot -Force
 
-# Runtime dependencies (Archipelago.MultiClient.Net). The game's mod Bootstrap resolves a mod's
+# Runtime dependencies (WildfrostZoomlin.MultiClient.Net). The game's mod Bootstrap resolves a mod's
 # references by assembly name from the DLLs sitting in mod folders, so they just ride along here.
+# The library's copy under its original name (before 0.5.1) goes first, or it would stay and ship too.
+Remove-Item -Path (Join-Path $ModRoot "Archipelago.MultiClient.Net.dll") -Force -ErrorAction SilentlyContinue
 Get-ChildItem -Path $LibDir -Filter *.dll | ForEach-Object {
     $libDest = Join-Path $ModRoot $_.Name
     Copy-Item -Path $_.FullName -Destination "$libDest.tmp" -Force
@@ -65,6 +67,8 @@ Get-ChildItem -Path $sourceDest -Recurse -Directory -Force |
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
 # The apworld ships with the mod, so players who get the mod have what they need to generate.
+# Old ones go first: a renamed apworld (wildfrost.apworld, before 0.5.1) would otherwise stay and ship too.
+Get-ChildItem -Path $ModRoot -Filter *.apworld | Remove-Item -Force
 Get-ChildItem -Path (Join-Path $SolutionDir "dist") -Filter *.apworld -ErrorAction SilentlyContinue | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $ModRoot -Force
 }

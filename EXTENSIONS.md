@@ -39,7 +39,7 @@ middle of an async/sync, you may have to release yourself (`!release`) or have t
 ### **Check here first.**
 
 These are extension files shared by the creators of their mods. Some are built into
-`wildfrost.apworld`, so there's nothing to copy: just add the mod under **Mod Content** in your Archipelago YAML
+`wildfrost_zoomlin.apworld`, so there's nothing to copy: just add the mod under **Mod Content** in your Archipelago YAML
 (options) file ([Load it](#load-it)).
 
 | Mod | Workshop | Extension file link | Built in |
@@ -50,7 +50,7 @@ These are extension files shared by the creators of their mods. Some are built i
 ## What you need
 
 - Wildfrost with the [Archipelago mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900) and the mod you want
-- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or newer, with [wildfrost.apworld](https://github.com/martin-servold/WFM-Archipelago/releases/latest)
+- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or newer, with [wildfrost_zoomlin.apworld](https://github.com/martin-servold/WFM-Archipelago/releases/latest)
 
 ## Make the file
 
@@ -75,13 +75,13 @@ boons, traps) because the mod's author should be writing the AP logic for each (
 
 ## Load it
 
-1. Copy the file into Archipelago's folder, next to where `wildfrost.apworld` is installed. (Most of the time the `custom_worlds` folder)
+1. Copy the file into Archipelago's folder, next to where `wildfrost_zoomlin.apworld` is installed. (Most of the time the `custom_worlds` folder)
 
 
 2. Restart the Archipelago Launcher, and anything opened from it (Universal Tracker included). Archipelago caches apworld files when it launches.
 
 
-3. In the Launcher's **Options Creator**, pick Wildfrost
+3. In the Launcher's **Options Creator**, pick Wildfrost Zoomlin
 
    - Add the mod's name under **Mod Content**; the name is the extension (JSON) file's prefix (without
    `.wildfrost.json`). 
@@ -103,7 +103,7 @@ boons, traps) because the mod's author should be writing the AP logic for each (
 ### Who needs the extension file in their Archipelago folder:
    - The computer that generates the seed, and anyone tracking it with Universal Tracker (both should have the same file). If you're doing neither (you use the in-game tracker), you don't need to install it. Other players in a seed do not need the apworld or the extension file. 
 
-**Built-in files.** A file built into `wildfrost.apworld` needs no downloading or copying. A loose file of the same mod
+**Built-in files.** A file built into `wildfrost_zoomlin.apworld` needs no downloading or copying. A loose file of the same mod
 is used instead only when its version is higher, so a mod author can distribute a fixed file before the next apworld
 release.
 
@@ -229,7 +229,7 @@ Include the file with your mod (in its folder, or on its page), and point player
 
 ### Getting your file built in
 
-A file can also ship inside `wildfrost.apworld` itself (its `official` folder), so players get it with the apworld
+A file can also ship inside `wildfrost_zoomlin.apworld` itself (its `official` folder), so players get it with the apworld
 and don't need to download or copy anything besides the apworld. To get yours built in:
 
 1. Finish the file: every challenge has its `rule` and `region` (or stays `"excluded"` on purpose), and the tribe and
@@ -417,7 +417,7 @@ A challenge's `rule` is a list whose first word is its form. Card names are Card
 may name the base game's cards, items and groups and your own, but not another extension's.
 
 For worked examples, see the base game's own file,
-[`base.wildfrost.json`](apworld/wildfrost/base.wildfrost.json): it's in the same format as yours, and every base-game
+[`base.wildfrost.json`](apworld/wildfrost_zoomlin/base.wildfrost.json): it's in the same format as yours, and every base-game
 challenge's `rule` and `region` is written there (under `ap_locations.challenges`), with the `groups` they use. A few
 from it:
 

@@ -215,7 +215,7 @@ class ModdedClans(Choice):
 class ModContent(OptionSet):
     """
     Content from other Wildfrost mods to include, by their extension's name (for example ["MyMod"]; any case). Each needs
-    its mod's extension file (<Mod>.wildfrost.json) in your Archipelago folder, next to wildfrost.apworld, on the
+    its mod's extension file (<Mod>.wildfrost.json) in your Archipelago folder, next to wildfrost_zoomlin.apworld, on the
     computer that generates, and the mod loaded in your game. Empty: the base game only.
     """
 

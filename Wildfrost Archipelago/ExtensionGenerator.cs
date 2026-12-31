@@ -75,7 +75,7 @@ namespace WildfrostArchipelago
     /// </summary>
     internal static class ExtensionGenerator
     {
-        public const int IdBase = 100000, BlockSize = 2000;   // apworld/wildfrost/extensions.py
+        public const int IdBase = 100000, BlockSize = 2000;   // apworld/wildfrost_zoomlin/extensions.py
         public const int PackSize = 3;
 
         private static readonly Dictionary<string, string> KindOfPool =
@@ -132,7 +132,7 @@ namespace WildfrostArchipelago
 
         /// <summary>
         /// A mod's ID block: the first 4 bytes of the SHA-256 of its GUID (with "#&lt;salt&gt;" when the salt isn't 0).
-        /// The same as block_for in apworld/wildfrost/extensions.py, which checks it (the user's call, 2026-11-24).
+        /// The same as block_for in apworld/wildfrost_zoomlin/extensions.py, which checks it (the user's call, 2026-11-24).
         /// </summary>
         public static long BlockFor(string guid, int salt)
         {

@@ -34,7 +34,7 @@ def victory_location(clan: str) -> str:
 
 
 class WildfrostLocation(Location):
-    game = "Wildfrost"
+    game = "Wildfrost Zoomlin"
 
 
 def region_for(key: str, info: dict) -> str:
@@ -139,7 +139,7 @@ def spare_checks(world: WildfrostWorld) -> set[str]:
     room -= len(chosen)
     while room > 0:
         if not items.shrink_extension_packs(world):
-            raise OptionError(f"Wildfrost: {world.player_name}'s mod content ({', '.join(sorted(world.extensions))}) "
+            raise OptionError(f"Wildfrost Zoomlin: {world.player_name}'s mod content ({', '.join(sorted(world.extensions))}) "
                               f"brings {room} more items than the seed has checks, even with every spare check and "
                               "the mods' packs as full as they go")
         room -= 1

@@ -1,14 +1,17 @@
 [h1]Wildfrost Archipelago[/h1]
-Current Version 0.5.0
+Current Version 0.5.1
 Connects Wildfrost to an [url=https://archipelago.gg]Archipelago[/url] multiworld randomizer. Your unlocks (cards, companions, charms, pets, tribes, storm bells and the miner's events) are shuffled into a multiworld with other games. Winning battles, beating bosses and completing challenges sends items to other players, and theirs send items to you.
 
 Your normal save is never touched: each seed plays on a save profile of its own.
+
+New in 0.5.1: in Archipelago the game is now called [b]Wildfrost Zoomlin[/b], to tell it apart from another Wildfrost apworld. Install the new wildfrost_zoomlin.apworld and make a new options file; seeds you've already started still work.
 
 New in 0.5.0: content from other Wildfrost mods (cards, charms, pets, battles, challenges, storm bells and tribes) can join your seed. See [b]Other mods[/b] below.
 
 [h2]AI Disclosure[/h2]
 [h1]AI was used to create this mod.[/h1]
 [h2]I have personally reviewed the code and playtested, but a good portion of the code is from AI.[/h2]
+[h2]If you're looking for an implementation that does not use AI, go [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866574799]here[/url][/h2]
 
 [h2]What you need[/h2]
 [list]
@@ -17,7 +20,7 @@ New in 0.5.0: content from other Wildfrost mods (cards, charms, pets, battles, c
 [/list]
 
 [h2]1. Install the APWorld[/h2]
-The mod folder contains [b]wildfrost.apworld[/b], which teaches Archipelago how to make Wildfrost seeds. Open the mod folder from Wildfrost's Mods screen, or go to:
+The mod folder contains [b]wildfrost_zoomlin.apworld[/b], which teaches Archipelago how to make Wildfrost seeds. Open the mod folder from Wildfrost's Mods screen, or go to:
 
 Linux:
 [code]~/.steam/steam/steamapps/workshop/content/1811990/3831295900[/code]
@@ -27,10 +30,10 @@ Windows:
 Or you can grab it from the latest release on GitHub:
 [url=https://github.com/martin-servold/WFM-Archipelago/releases/latest]github.com/martin-servold/WFM-Archipelago/releases/latest[/url]
 
-Double-click [b]wildfrost.apworld[/b] to install it with the Archipelago Launcher, or copy it into Archipelago's [b]custom_worlds[/b] folder.
+Double-click [b]wildfrost_zoomlin.apworld[/b] to install it with the Archipelago Launcher, or copy it into Archipelago's [b]custom_worlds[/b] folder.
 
 [h2]2. Make your options file[/h2]
-Restart the Archipelago Launcher after installing the apworld, open [b]Options Creator[/b], pick Wildfrost, set your slot name and options, and use [b]Export Options[/b] to save the file into Archipelago's [b]Players[/b] folder along with the other players' files.
+Restart the Archipelago Launcher after installing the apworld, open [b]Options Creator[/b], pick Wildfrost Zoomlin, set your slot name and options, and use [b]Export Options[/b] to save the file into Archipelago's [b]Players[/b] folder along with the other players' files.
 
 [h2]3. Generate and host[/h2]
 Run [b]Generate[/b] from the Launcher. The website can't generate seeds with custom worlds, so generate on your computer, then either upload the resulting zip from the output folder at [url=https://archipelago.gg/uploads]archipelago.gg/uploads[/url] to host a room, or host it yourself with the Launcher's [b]Host[/b].
@@ -77,6 +80,6 @@ Your starting tribe is picked at random from the seed's tribes; the others are i
 [/list]
 
 [h2]Other mods[/h2]
-Another Wildfrost mod's content joins a seed through its [b]extension file[/b], <Mod>.wildfrost.json. Some are built into wildfrost.apworld (Companion Start is); for others, get the file from the mod's author or make it yourself in game: press [b]Enter[/b] on the main menu and type [b]/generate[/b]. Put the file in Archipelago's [b]custom_worlds[/b] folder next to wildfrost.apworld, restart the Launcher, and add the mod under [b]Mod Content[/b]. Keep the mod enabled in game: when you press Play, the mod warns if the seed's content is missing.
+Another Wildfrost mod's content joins a seed through its [b]extension file[/b], <Mod>.wildfrost.json. Some are built into wildfrost_zoomlin.apworld (Companion Start is); for others, get the file from the mod's author or make it yourself in game: press [b]Enter[/b] on the main menu and type [b]/generate[/b]. Put the file in Archipelago's [b]custom_worlds[/b] folder next to wildfrost_zoomlin.apworld, restart the Launcher, and add the mod under [b]Mod Content[/b]. Keep the mod enabled in game: when you press Play, the mod warns if the seed's content is missing.
 
 Test a modded seed on your own before bringing it to a shared multiworld. The full guide, for players and mod authors: [url=https://github.com/martin-servold/WFM-Archipelago/blob/main/EXTENSIONS.md]EXTENSIONS.md[/url]

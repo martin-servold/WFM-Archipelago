@@ -114,7 +114,7 @@ def _merge() -> tuple[list, list, list]:
         except ExtensionError as e:
             extensions.FAILED[mod] = f"{ext.path}: {e}"
             del extensions.LOADED[mod]
-            logging.error(f"Wildfrost: extension {mod} left out: {e}")
+            logging.error(f"Wildfrost Zoomlin: extension {mod} left out: {e}")
             continue
         for group, names in ext.groups.items():
             if group not in BASE_GROUPS:

@@ -44,11 +44,11 @@ def chosen_extensions(names) -> set[str]:
     for name in sorted(names):
         name = _extension_name(name)
         if name in extensions.FAILED:
-            raise OptionError(f"Wildfrost: Mod Content {name!r}: its extension file didn't load: {extensions.FAILED[name]}")
+            raise OptionError(f"Wildfrost Zoomlin: Mod Content {name!r}: its extension file didn't load: {extensions.FAILED[name]}")
         if name not in extensions.LOADED:
             have = ", ".join(sorted(extensions.LOADED)) or "none"
-            raise OptionError(f"Wildfrost: Mod Content {name!r} needs its extension file ({name}{extensions.SUFFIX}) in "
-                              f"your Archipelago folder, next to wildfrost.apworld; installed: {have}")
+            raise OptionError(f"Wildfrost Zoomlin: Mod Content {name!r} needs its extension file ({name}{extensions.SUFFIX}) in "
+                              f"your Archipelago folder, next to wildfrost_zoomlin.apworld; installed: {have}")
         chosen.add(name)
     return chosen
 
@@ -60,7 +60,7 @@ def _extension_name(name: str) -> str:
         return name
     matches = {known for known in (*extensions.LOADED, *extensions.FAILED) if known.casefold() == name.casefold()}
     if len(matches) > 1:
-        raise OptionError(f"Wildfrost: Mod Content {name!r} matches {', '.join(sorted(matches))} ignoring case: "
+        raise OptionError(f"Wildfrost Zoomlin: Mod Content {name!r} matches {', '.join(sorted(matches))} ignoring case: "
                           "write it exactly as one of them")
     return matches.pop() if matches else name
 
@@ -81,8 +81,8 @@ def rebuilt_extensions(slot_data: Mapping[str, Any]) -> set[str]:
                 have = f"yours didn't load: {extensions.FAILED[meta['mod']]}"
             else:
                 have = "it isn't installed"
-            raise OptionError(f"Wildfrost: this seed used {meta['mod']} {meta['version']} ({meta['mod']}{extensions.SUFFIX}); "
-                              f"{have}. Install the same file next to wildfrost.apworld to track it.")
+            raise OptionError(f"Wildfrost Zoomlin: this seed used {meta['mod']} {meta['version']} ({meta['mod']}{extensions.SUFFIX}); "
+                              f"{have}. Install the same file next to wildfrost_zoomlin.apworld to track it.")
     return {meta["mod"] for meta in slot_data.get("extensions", [])}
 
 
@@ -99,7 +99,7 @@ class WildfrostWorld(World):
     Battles and challenges send checks; every card and companion (in packs), charm (one by one), pet and tribe comes from the multiworld.
     """
 
-    game = "Wildfrost"
+    game = "Wildfrost Zoomlin"
     web = web_world.WildfrostWebWorld()
     options_dataclass = wildfrost_options.WildfrostOptions
     options: wildfrost_options.WildfrostOptions
@@ -159,7 +159,7 @@ class WildfrostWorld(World):
             tribes = [tribe for tribe in available if tribe not in locations.BASE_CLANS]
             if not tribes:
                 mods = ", ".join(sorted(self.extensions)) or "none"
-                raise OptionError(f"Wildfrost: {self.player_name}'s Tribes is Modded Only, but their Mod Content ({mods}) "
+                raise OptionError(f"Wildfrost Zoomlin: {self.player_name}'s Tribes is Modded Only, but their Mod Content ({mods}) "
                                   "adds no tribes")
         else:
             tribes = available
@@ -199,7 +199,7 @@ class WildfrostWorld(World):
         tribe = locations.BASE_CLANS[self.options.starting_tribe.value]
         if tribe not in self.tribes:
             tribe = self.random.choice(self.tribes)
-            logging.info(f"Wildfrost: {self.player_name} starts with {locations.CLANS[tribe]}: their Tribes option "
+            logging.info(f"Wildfrost Zoomlin: {self.player_name} starts with {locations.CLANS[tribe]}: their Tribes option "
                          f"leaves out {items.STARTING_TRIBES[self.options.starting_tribe.value]}")
         self.starting_tribe_name = locations.CLANS[tribe]
 
@@ -220,7 +220,7 @@ class WildfrostWorld(World):
         # How many progressive storm bells reach the True Final Boss's threshold
         self.true_final_bells = max(1, -(-self.true_final_points // rules.POINTS_PER_LEVEL))
         if self.true_final_points < rules.TRUE_FINAL_POINTS:
-            logging.warning(f"Wildfrost: {self.player_name}'s storm bells reach {reachable} storm points with "
+            logging.warning(f"Wildfrost Zoomlin: {self.player_name}'s storm bells reach {reachable} storm points with "
                             f"{', '.join(sorted(self.extensions))}, so the Lumin Vase (True Final Boss) appears at "
                             f"{self.true_final_points}")
 
@@ -238,7 +238,7 @@ class WildfrostWorld(World):
         own = set().union(*(extensions.own_boss_tiers(extensions.LOADED[mod]) for mod in self.extensions))
         empty = extensions.empty_boss_tiers(removed["battles"], own)
         if empty:
-            raise OptionError(f"Wildfrost: {self.player_name}'s mod content ({', '.join(sorted(self.extensions))}) together "
+            raise OptionError(f"Wildfrost Zoomlin: {self.player_name}'s mod content ({', '.join(sorted(self.extensions))}) together "
                               f"removes every boss of {extensions.boss_tier_names(empty)}, which every run's map needs")
         return removed
 
@@ -288,7 +288,7 @@ class WildfrostWorld(World):
             if self.options.progression_direction == self.options.progression_direction.option_reverse:
                 # Reverse Storm Bells: the True Final Boss is the goal, and the bells force themselves.
                 if self.options.goal != self.options.goal.option_true_final_boss:
-                    logging.warning(f"Wildfrost: {self.player_name} plays Reverse Storm Bells, so the goal is the True Final Boss")
+                    logging.warning(f"Wildfrost Zoomlin: {self.player_name} plays Reverse Storm Bells, so the goal is the True Final Boss")
                     self.options.goal.value = self.options.goal.option_true_final_boss
                 self.options.force_storm_bells_up_to.value = 0
             elif self.options.goal == self.options.goal.option_true_final_boss:

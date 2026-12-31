@@ -28,7 +28,9 @@ namespace WildfrostArchipelago
     /// </summary>
     internal class ConnectionConfig
     {
-        public const string Game = "Wildfrost";
+        public const string Game = "Wildfrost Zoomlin";
+        /// <summary>The game name in seeds from before 0.5.1 (renamed: another Wildfrost apworld uses this name).</summary>
+        public const string OldGame = "Wildfrost";
         // archipelago.gg rooms get a new port each time, so the default leaves it for the player to fill
         // in (the user's choice, 2026-10-31); nothing connects until they do.
         public const string DefaultServer = "archipelago.gg:<port>";
@@ -447,6 +449,15 @@ namespace WildfrostArchipelago
             this.config = config.Copy();
         }
 
+        private volatile bool otherApworldSlot, loginFailed;
+
+        /// <summary>The last login attempt failed or was refused, so Status is an error (red in the popup).</summary>
+        public bool LoginFailed => loginFailed;
+
+        /// <summary>The last login was refused because the slot is from another Wildfrost apworld (the popup offers
+        /// its mod: OtherMod).</summary>
+        public bool OtherApworldSlot => otherApworldSlot;
+
         public bool Connected => session != null && session.Socket.Connected;
 
         public void Connect()
@@ -460,6 +471,7 @@ namespace WildfrostArchipelago
             CloseSession();
             retryAt = -1;
             loginHandled = false;
+            otherApworldSlot = loginFailed = false;
             // Items the old session sent that weren't handled yet. A login to the same seed gets them
             // all again; one to another seed must not apply them.
             while (receivedItems.TryDequeue(out _)) { }
@@ -467,6 +479,7 @@ namespace WildfrostArchipelago
             if (config.Server.Contains("<port>"))
             {
                 Status = "Enter your room's port in the server address";
+                loginFailed = true;
                 return;
             }
             string connecting = $"Connecting to {config.Server} as {config.Slot}...";
@@ -491,77 +504,146 @@ namespace WildfrostArchipelago
             {
                 try
                 {
-                    var newSession = ArchipelagoSessionFactory.CreateSession(config.Server);
-                    newSession.Items.ItemReceived += OnItemReceived;
-                    newSession.MessageLog.OnMessageReceived += OnMessage;
-                    newSession.Socket.SocketClosed += reason =>
+                    LogIn(config, current, quiet);
+                }
+                catch (Exception e)
+                {
+                    // LogIn has its own catch; this one is for LogIn not compiling at all (a wrong library
+                    // loaded), which left the popup on "Connecting" for good (found 2026-12-31).
+                    PostError("The mod couldn't start connecting", e, "The mod hit an error and can't connect. The details are in Player.log.");
+                    if (current == generation) loginFailed = true;
+                }
+            });
+        }
+
+        // Its own method, not inlined, so a failure to compile it is thrown inside the caller's try.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void LogIn(ConnectionConfig config, int current, bool quiet)
+        {
+            try
+            {
+                ArchipelagoSession newSession = null;
+                // Set once the login is settled: a refused first try closes its socket, which isn't a lost connection.
+                bool settled = false;
+                LoginResult Login(string gameName)
+                {
+                    var trying = ArchipelagoSessionFactory.CreateSession(config.Server);
+                    newSession = trying;
+                    trying.Items.ItemReceived += OnItemReceived;
+                    trying.MessageLog.OnMessageReceived += OnMessage;
+                    trying.Socket.SocketClosed += reason =>
                     {
-                        if (current != generation) return;
+                        if (current != generation || !settled || trying != newSession) return;
                         if (quiet) Debug.Log(ArchipelagoMod.LogPrefix + "Socket closed: " + reason);
                         else Post($"Socket closed: {reason}", "Disconnected");
                         pending.Enqueue(LostMarker);
                     };
-                    newSession.Socket.ErrorReceived += (e, message) =>
+                    trying.Socket.ErrorReceived += (e, message) =>
                     {
-                        if (current != generation) return;
+                        if (current != generation || trying != newSession) return;
                         if (quiet) Debug.LogWarning(ArchipelagoMod.LogPrefix + $"Can't reach {config.Server}: " + e);
                         else PostError($"Can't reach {config.Server}", e);
                         // A lost server only raises this, never SocketClosed (found testing 2026-10-31).
                         pending.Enqueue(LostMarker);
                     };
-
                     var timer = System.Diagnostics.Stopwatch.StartNew();
-                    LoginResult result = newSession.TryConnectAndLogin(
-                        ConnectionConfig.Game, config.Slot, ItemsHandlingFlags.AllItems,
+                    LoginResult login = trying.TryConnectAndLogin(
+                        gameName, config.Slot, ItemsHandlingFlags.AllItems,
                         password: string.IsNullOrEmpty(config.Password) ? null : config.Password);
-                    Debug.Log(ArchipelagoMod.LogPrefix + $"Connect and login took {timer.ElapsedMilliseconds} ms; " + SocketDiagnostics(newSession));
-
-                    if (result is LoginSuccessful success)
-                    {
-                        seed = newSession.RoomState.Seed;
-                        if (!ReadSlotData(success.SlotData))
-                        {
-                            Post("Connected, but slot_data has no location map. Is this a Wildfrost slot?", "Wrong slot data");
-                            newSession.Socket.DisconnectAsync();
-                            return;
-                        }
-                        var inSeed = new HashSet<long>(newSession.Locations.AllLocations);
-                        seedLocations = new HashSet<string>(locationIds.Where(p => inSeed.Contains(p.Value)).Select(p => p.Key));
-                        locationNames = locationIds.ToDictionary(p => p.Key,
-                            p => newSession.Locations.GetLocationNameFromId(p.Value, ConnectionConfig.Game) ?? p.Key);
-                        itemNames = itemKeys.GroupBy(p => p.Value).ToDictionary(g => g.Key,
-                            g => newSession.Items.GetItemName(g.First().Key, ConnectionConfig.Game) ?? g.Key);
-                        session = newSession;
-                        newSession.Hints.TrackHints(found => OnHints(newSession, found));
-                        if (deathLinkOn)
-                        {
-                            var service = newSession.CreateDeathLinkService();
-                            service.OnDeathLinkReceived += OnDeathLink;
-                            service.EnableDeathLink();
-                            deathLink = service;
-                            Post("DeathLink on");
-                        }
-                        int missing = newSession.Locations.AllMissingLocations.Count;
-                        Post($"Connected as slot {success.Slot}. Missing locations: {missing}", $"Connected ({config.Slot})");
-                        pending.Enqueue(FlushMarker);
-                    }
-                    else
-                    {
-                        var failure = (LoginFailure)result;
-                        string why = "Login failed: " + string.Join("; ", failure.Errors.Concat(failure.ErrorCodes.Select(c => c.ToString())));
-                        if (quiet) Debug.Log(ArchipelagoMod.LogPrefix + why);
-                        else Post(why, "Login failed");
-                        if (current == generation) pending.Enqueue(LostMarker);
-                    }
+                    Debug.Log(ArchipelagoMod.LogPrefix + $"Connect and login as {gameName} took {timer.ElapsedMilliseconds} ms; " + SocketDiagnostics(trying));
+                    return login;
                 }
-                catch (Exception e)
+
+                string game = ConnectionConfig.Game;
+                LoginResult result = Login(game);
+                // Seeds from before the rename (0.5.1) have the slot under the old game name.
+                if (result is LoginFailure refused && refused.ErrorCodes.Contains(ConnectionRefusedError.InvalidGame))
                 {
-                    // Surfaces assembly binding (Newtonsoft) and TLS failures.
-                    if (quiet) Debug.LogWarning(ArchipelagoMod.LogPrefix + $"Can't connect to {config.Server}: " + e);
-                    else PostError($"Can't connect to {config.Server}", e, "Connect error");
+                    var first = newSession;
+                    first.Items.ItemReceived -= OnItemReceived;
+                    first.MessageLog.OnMessageReceived -= OnMessage;
+                    game = ConnectionConfig.OldGame;
+                    result = Login(game);
+                    first.Socket.DisconnectAsync();
+                }
+                settled = true;
+
+                if (result is LoginSuccessful success)
+                {
+                    seed = newSession.RoomState.Seed;
+                    if (!ReadSlotData(success.SlotData))
+                    {
+                        const string wrong = "This slot is from another Wildfrost apworld, not Wildfrost Zoomlin.";
+                        if (current == generation)
+                        {
+                            otherApworldSlot = game == ConnectionConfig.OldGame;
+                            loginFailed = true;
+                        }
+                        Post(wrong, wrong);
+                        // Hanging up ourselves: no longer the current session, so its close doesn't
+                        // replace the reason with "Disconnected".
+                        var refusedSlot = newSession;
+                        newSession = null;
+                        refusedSlot.Items.ItemReceived -= OnItemReceived;
+                        refusedSlot.MessageLog.OnMessageReceived -= OnMessage;
+                        refusedSlot.Socket.DisconnectAsync();
+                        return;
+                    }
+                    var inSeed = new HashSet<long>(newSession.Locations.AllLocations);
+                    seedLocations = new HashSet<string>(locationIds.Where(p => inSeed.Contains(p.Value)).Select(p => p.Key));
+                    locationNames = locationIds.ToDictionary(p => p.Key,
+                        p => newSession.Locations.GetLocationNameFromId(p.Value, game) ?? p.Key);
+                    itemNames = itemKeys.GroupBy(p => p.Value).ToDictionary(g => g.Key,
+                        g => newSession.Items.GetItemName(g.First().Key, game) ?? g.Key);
+                    session = newSession;
+                    newSession.Hints.TrackHints(found => OnHints(newSession, found));
+                    if (deathLinkOn)
+                    {
+                        var service = newSession.CreateDeathLinkService();
+                        service.OnDeathLinkReceived += OnDeathLink;
+                        service.EnableDeathLink();
+                        deathLink = service;
+                        Post("DeathLink on");
+                    }
+                    int missing = newSession.Locations.AllMissingLocations.Count;
+                    Post($"Connected as slot {success.Slot}. Missing locations: {missing}", $"Connected ({config.Slot})");
+                    pending.Enqueue(FlushMarker);
+                }
+                else
+                {
+                    var failure = (LoginFailure)result;
+                    string why = "Login failed: " + string.Join("; ", failure.Errors.Concat(failure.ErrorCodes.Select(c => c.ToString())));
+                    if (quiet) Debug.Log(ArchipelagoMod.LogPrefix + why);
+                    else Post(why, FailureReason(failure, config));
+                    if (current == generation) loginFailed = true;
                     if (current == generation) pending.Enqueue(LostMarker);
                 }
-            });
+            }
+            catch (Exception e)
+            {
+                // Surfaces assembly binding (Newtonsoft) and TLS failures.
+                if (quiet) Debug.LogWarning(ArchipelagoMod.LogPrefix + $"Can't connect to {config.Server}: " + e);
+                else PostError($"Can't connect to {config.Server}", e, $"Can't connect to {config.Server}. Check the server address and port.");
+                if (current == generation) loginFailed = true;
+                if (current == generation) pending.Enqueue(LostMarker);
+            }
+        }
+
+        /// <summary>Why a login failed, in words for the popup (the user's call, 2026-12-31); the log has the raw errors.</summary>
+        private static string FailureReason(LoginFailure failure, ConnectionConfig config)
+        {
+            var codes = failure.ErrorCodes;
+            if (codes.Contains(ConnectionRefusedError.InvalidSlot))
+                return $"There's no slot named \"{config.Slot}\" in this room. Check the slot name, case sensitive.";
+            if (codes.Contains(ConnectionRefusedError.InvalidGame))
+                return $"The slot \"{config.Slot}\" is for a different game.";
+            if (codes.Contains(ConnectionRefusedError.InvalidPassword))
+                return "Room password rejected";
+            if (codes.Contains(ConnectionRefusedError.IncompatibleVersion))
+                return "This room's Archipelago version doesn't work with this mod. Check for a mod update.";
+            return codes.Length == 0
+                ? $"Can't connect to {config.Server}. Check the server address and port."
+                : "Login failed: " + string.Join("; ", failure.Errors);
         }
 
         /// <summary>Main thread only. New settings for the next Connect.</summary>

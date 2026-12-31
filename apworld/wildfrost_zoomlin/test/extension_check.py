@@ -15,9 +15,9 @@ from Fill import distribute_items_restrictive  # noqa: E402
 from Options import OptionError  # noqa: E402
 from test.general import gen_steps, setup_multiworld  # noqa: E402
 from worlds.AutoWorld import call_all  # noqa: E402
-from worlds.wildfrost import extensions  # noqa: E402
-from worlds.wildfrost import items as wf_items  # noqa: E402
-from worlds.wildfrost.world import WildfrostWorld, read_location_rules, rebuilt_extensions  # noqa: E402
+from worlds.wildfrost_zoomlin import extensions  # noqa: E402
+from worlds.wildfrost_zoomlin import items as wf_items  # noqa: E402
+from worlds.wildfrost_zoomlin.world import WildfrostWorld, read_location_rules, rebuilt_extensions  # noqa: E402
 
 BASE = {"starting_tribe": "snowdwellers", "goal": "final_boss", "clans_required": 1, "trap_percentage": 0}
 
@@ -132,7 +132,7 @@ out["tribe"] = {
     "own_true_final": sorted(loc.name for loc in tribal.get_locations(1) if "The Abyss" in loc.name),
 }
 # ["starts_with", card] (the user's call, 2026-11-24): the slot's tribes whose starting deck has it.
-from worlds.wildfrost import rules as starts_rules  # noqa: E402
+from worlds.wildfrost_zoomlin import rules as starts_rules  # noqa: E402
 _cards = starts_rules.CardRules(tworld)
 out["tribe"]["starts_with"] = str(_cards.extension_rule(["starts_with", "SnowStick"]))
 out["tribe"]["starts_with_kit"] = str(_cards.extension_rule(["clan_kit", {"starts_with": "SnowStick", "companions": 1}]))
@@ -155,7 +155,7 @@ out["any_tribe_starts"] = sorted({setup_multiworld(WildfrostWorld, gen_steps, se
     **BASE, "mod_content": ["TribeMod"], "starting_tribe": "any_tribe"}).worlds[1].fill_slot_data()["starting_tribe"]
     for s in range(1, 13)})
 
-from worlds.wildfrost import content as wf_content, items as wf_items, rules as wf_rules  # noqa: E402
+from worlds.wildfrost_zoomlin import content as wf_content, items as wf_items, rules as wf_rules  # noqa: E402
 # The Tribes option (the user's call, 2026-11-24). Modded Only: Bogfolk alone, even with Starting Tribe Snowdwellers.
 VANILLA_NAMES = ("Snowdwellers", "Shademancers", "Clunkmasters")
 modded = generate({"mod_content": ["TribeMod"], "tribes": "modded_only", "clans_required": 3})
@@ -182,7 +182,7 @@ out["modded_only"] = {
     "pool_fits": len(modded.itempool) == len([loc for loc in modded.get_locations(1) if loc.address is not None]),
 }
 rebuilt_modded = setup_multiworld(WildfrostWorld, (), seed=99, options={**BASE, "mod_content": ["TribeMod"]})
-rebuilt_modded.re_gen_passthrough = {"Wildfrost": mslot}
+rebuilt_modded.re_gen_passthrough = {"Wildfrost Zoomlin": mslot}
 for step in ("generate_early", "create_regions", "create_items", "set_rules"):
     call_all(rebuilt_modded, step)
 out["modded_only"]["rebuild_same"] = {loc.name for loc in rebuilt_modded.get_locations(1)} == \
@@ -216,7 +216,7 @@ out["without"]["kept"] = sorted(n for n in ("Challenge - Berry Good", "Challenge
 for label, new_challenges in (("overflow_off", False), ("overflow_on", True)):
     mw = generate({"mod_content": ["OverflowMod"], "new_challenges": new_challenges})
     w = mw.worlds[1]
-    from worlds.wildfrost import locations as wf_locations
+    from worlds.wildfrost_zoomlin import locations as wf_locations
     chosen = w.spare_checks
     w.spare_checks = {key for key, _, _, info in wf_locations.LOCATIONS if wf_locations.is_spare(w, info)}
     spare_candidates = [key for key, _, _, info in wf_locations.LOCATIONS
@@ -234,7 +234,7 @@ for label, new_challenges in (("overflow_off", False), ("overflow_on", True)):
     # Universal Tracker's rebuild from slot_data has the same checks and packs.
     overflow_slot_data = w.fill_slot_data()
     rebuilt = setup_multiworld(WildfrostWorld, (), seed=99, options={**BASE, "mod_content": ["OverflowMod"]})
-    rebuilt.re_gen_passthrough = {"Wildfrost": overflow_slot_data}
+    rebuilt.re_gen_passthrough = {"Wildfrost Zoomlin": overflow_slot_data}
     for step in ("generate_early", "create_regions", "create_items", "set_rules"):
         call_all(rebuilt, step)
     out[label]["rebuild_same"] = (
@@ -298,7 +298,7 @@ for _kind, _card in (("Item", "card:Peppering"), ("Companion", "card:Yuki")):
 out["pool"]["charms"] = sorted(starts_rules.drawn_weights(pworld, "PoolMod.Frost", "Charm"))
 out["pool"]["ember_charms"] = sorted(starts_rules.drawn_weights(pworld, "PoolMod.Ember", "Charm"))
 # Logic with the Enemy packs alone, then with the Snowdweller pack holding Peppering too.
-from worlds.wildfrost.rules import DrawnCount  # noqa: E402
+from worlds.wildfrost_zoomlin.rules import DrawnCount  # noqa: E402
 _rule = DrawnCount("PoolMod.Frost", "Item", 3).resolve(pworld)
 _state = CollectionState(pooled)
 for _name in ("PoolMod Enemy Item Pack 1", "PoolMod Enemy Item Pack 2"):
@@ -316,7 +316,7 @@ for _label in ("half", "quarter"):
     _slot = _w.fill_slot_data()
     _rebuilt = setup_multiworld(WildfrostWorld, (), seed=99,
                                 options={**BASE, "mod_content": ["PoolMod", "TribeMod"]})
-    _rebuilt.re_gen_passthrough = {"Wildfrost": _slot}
+    _rebuilt.re_gen_passthrough = {"Wildfrost Zoomlin": _slot}
     for _step in ("generate_early", "create_regions", "create_items", "set_rules"):
         call_all(_rebuilt, _step)
     out["modded_clans_" + _label] = {

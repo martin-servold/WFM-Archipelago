@@ -650,7 +650,7 @@ class TestFilesInOwnProcess(unittest.TestCase):
             {"SampleMod.wildfrost.json": one, "RemoverMod.wildfrost.json": other},
             "from Options import OptionError\n"
             "from test.general import gen_steps, setup_multiworld\n"
-            "from worlds.wildfrost.world import WildfrostWorld\n"
+            "from worlds.wildfrost_zoomlin.world import WildfrostWorld\n"
             "try:\n"
             "    setup_multiworld(WildfrostWorld, gen_steps, seed=1, options={'mod_content': ['SampleMod', 'RemoverMod']})\n"
             "    out = 'generated'\n"
@@ -675,8 +675,8 @@ class TestFilesInOwnProcess(unittest.TestCase):
             "from Fill import distribute_items_restrictive\n"
             "from test.general import gen_steps, setup_multiworld\n"
             "from worlds.AutoWorld import call_all\n"
-            "from worlds.wildfrost.items import create_item\n"
-            "from worlds.wildfrost.world import WildfrostWorld\n"
+            "from worlds.wildfrost_zoomlin.items import create_item\n"
+            "from worlds.wildfrost_zoomlin.world import WildfrostWorld\n"
             "out = {}\n"
             "for nc in (False, True):\n"
             "    mw = setup_multiworld(WildfrostWorld, gen_steps, seed=4, options={'mod_content': ['SampleMod', 'TribeMod'],\n"
@@ -708,7 +708,7 @@ class TestFilesInOwnProcess(unittest.TestCase):
         got = run_with_extensions(
             {"A.wildfrost.json": pack_string, "B.wildfrost.json": themed_dict, "C.wildfrost.json": bad_clans,
              "D.wildfrost.json": "[1, 2"},
-            "from worlds.wildfrost import extensions\n"
+            "from worlds.wildfrost_zoomlin import extensions\n"
             "print('RESULT ' + json.dumps({'loaded': [n for n, e in extensions.LOADED.items() if not e.path.startswith(extensions.OFFICIAL_DIR)], 'failed': extensions.FAILED}))")
         self.assertEqual(got["loaded"], [])
         self.assertEqual(sorted(got["failed"]), ["A", "B", "C", "D"])
@@ -732,7 +732,7 @@ class TestFilesInOwnProcess(unittest.TestCase):
             {"A.wildfrost.json": sample(),  # makes the group "applies:Bog"
              "B.wildfrost.json": reader("Reader", ["two_of", "applies:Bog"]),
              "C.wildfrost.json": reader("Maker", None, {"applies:Bog": ["tribe:Clunk"]})},
-            "from worlds.wildfrost import content, extensions\n"
+            "from worlds.wildfrost_zoomlin import content, extensions\n"
             "print('RESULT ' + json.dumps({'loaded': sorted(n for n, e in extensions.LOADED.items() if not e.path.startswith(extensions.OFFICIAL_DIR)), 'failed': extensions.FAILED}))")
         self.assertEqual(got["loaded"], ["SampleMod"])
         self.assertIn("unknown group 'applies:Bog'", got["failed"]["Reader"])
@@ -748,10 +748,10 @@ class TestFilesInOwnProcess(unittest.TestCase):
         del tribe["ap_items"]["Charm"]
         got = run_with_extensions(
             {"TribeMod.wildfrost.json": tribe},
-            "from worlds.wildfrost import extensions\n"
-            "from worlds.wildfrost.rules import PACK_GROUPS, clan_packs\n"
+            "from worlds.wildfrost_zoomlin import extensions\n"
+            "from worlds.wildfrost_zoomlin.rules import PACK_GROUPS, clan_packs\n"
             "from test.general import gen_steps, setup_multiworld\n"
-            "from worlds.wildfrost.world import WildfrostWorld, read_location_rules\n"
+            "from worlds.wildfrost_zoomlin.world import WildfrostWorld, read_location_rules\n"
             "mw = setup_multiworld(WildfrostWorld, gen_steps, seed=3, options={'starting_tribe': 'snowdwellers'})\n"
             "rules = json.dumps(read_location_rules(mw.worlds[1].fill_slot_data()['location_rules']))\n"
             "print('RESULT ' + json.dumps({'loaded': [n for n, e in extensions.LOADED.items() if not e.path.startswith(extensions.OFFICIAL_DIR)], 'failed': extensions.FAILED,\n"

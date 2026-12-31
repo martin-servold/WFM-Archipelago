@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1 (unreleased)
+
+**The apworld is now called Wildfrost Zoomlin**, since another Wildfrost apworld uses the plain name and Archipelago can't load two worlds with the same one. The game plays the same.
+
+- **Install `wildfrost_zoomlin.apworld`** and update the mod together. Delete the old `wildfrost.apworld` once you no longer generate or track seeds made with it; left in place, it clashes with the other Wildfrost apworld.
+- **Options files need the new name:** make a new one in the Options Creator, or change `game: Wildfrost` and the `Wildfrost:` heading to `Wildfrost Zoomlin`.
+- **Seeds made with 0.5.0 and earlier still work** with this version of the mod. Universal Tracker needs the old `wildfrost.apworld` for them.
+- Extension files (`<Mod>.wildfrost.json`) keep their name and work as they are.
+- **Slots from the other Wildfrost apworld:** the connect popup says so, and offers to switch to its mod if it's installed (or opens its Workshop page). It also warns when both mods are on.
+
+**Fixes**
+
+- Connecting no longer hangs when the other Wildfrost Archipelago mod is also installed, even turned off.
+- Quitting in a shop, or in the final fight, and continuing no longer draws its contents again.
+- Extension files with malformed rules, or a `removes` list naming the wrong thing, are left out with a clearer error.
+
 ## 0.5.0 (2026-11-29)
 
 Install the new `wildfrost.apworld` and update the mod together. Seeds made with 0.4.x keep working with this version of the mod.

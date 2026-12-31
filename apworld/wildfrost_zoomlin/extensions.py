@@ -2,7 +2,7 @@
 Extension files: content from other Wildfrost mods (PLAN.md §10, built from 2026-11-15).
 
 A mod's creator ships one `<Mod>.wildfrost.json` file; the player who generates puts it loose in
-Archipelago's custom_worlds folder, beside wildfrost.apworld.
+Archipelago's custom_worlds folder, beside wildfrost_zoomlin.apworld.
 Approved mods' files can instead ship inside the apworld, in
 OFFICIAL_DIR; a loose file of the same mod with a higher version overrides a built-in one (load). 
 It's read here when the apworld is imported, before the
@@ -768,7 +768,7 @@ def official_files() -> list[tuple[str, bytes]]:
         entries = sorted((e for e in folder.iterdir() if e.name.endswith(SUFFIX)), key=lambda e: e.name)
         return [(f"{OFFICIAL_DIR}/{e.name}", e.read_bytes()) for e in entries]
     except (OSError, ModuleNotFoundError, TypeError) as e:
-        logging.error(f"Wildfrost: the built-in extension files couldn't be read: {e}")
+        logging.error(f"Wildfrost Zoomlin: the built-in extension files couldn't be read: {e}")
         return []
 
 
@@ -804,7 +804,7 @@ def load(paths: list[str] | None = None,
 
     def fail(label: str, where: str, error: str) -> None:
         failed[label] = f"{Path(where).name}: {error}"
-        logging.error(f"Wildfrost: extension {Path(where).name} left out: {error}")
+        logging.error(f"Wildfrost Zoomlin: extension {Path(where).name} left out: {error}")
 
     # Read and check each file on its own. A loose file joins the group of the built-in file with its GUID;
     # any other loose file is a group of its own (two loose copies of a mod still clash, so the player sees it).
@@ -851,7 +851,7 @@ def load(paths: list[str] | None = None,
                     raise ExtensionError(f"storm bells {', '.join(clashing)} are already another extension's")
             except ExtensionError as e:
                 errors.append((ext, str(e)))
-                logging.error(f"Wildfrost: extension {Path(ext.path).name} left out: {e}")
+                logging.error(f"Wildfrost Zoomlin: extension {Path(ext.path).name} left out: {e}")
                 continue
             loaded[ext.mod] = ext
             blocks[ext.id_block] = ext.mod
@@ -861,12 +861,12 @@ def load(paths: list[str] | None = None,
             loc_ids |= {r[2] for r in ext.locations}
             card_keys |= {r[0] for r in ext.cards}
             bells |= set(ext.bells)
-            logging.info(f"Wildfrost: loaded extension {ext.mod} {ext.version}{' (built in)' if built_in else ''} "
+            logging.info(f"Wildfrost Zoomlin: loaded extension {ext.mod} {ext.version}{' (built in)' if built_in else ''} "
                          f"({len(ext.items)} items, {len(ext.locations)} locations)")
             tried = {id(e) for e, _ in errors}
             for other, other_built_in in candidates:
                 if other is not ext and id(other) not in tried:
-                    logging.warning(f"Wildfrost: {Path(other.path).name} ({'built in, ' if other_built_in else ''}"
+                    logging.warning(f"Wildfrost Zoomlin: {Path(other.path).name} ({'built in, ' if other_built_in else ''}"
                                     f"version {other.version}) left out: {Path(ext.path).name} has version "
                                     f"{ext.version} of {ext.guid}")
             break

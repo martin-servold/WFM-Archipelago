@@ -8,7 +8,7 @@ save folder goes too: the mod would otherwise put it back into config.cfg the ne
 loads it. The game then writes config.cfg with the defaults. The local settings aren't put back
 afterwards (the user's call, 2026-11-10: a new seed needs entering anyway); they're printed before
 removal so they can be re-entered. What stays: the mod DLL, the client library, the icon,
-wildfrost.apworld, NOTICE.md with the licenses folder and the Source mirror (all put there by
+wildfrost_zoomlin.apworld, NOTICE.md with the licenses folder and the Source mirror (all put there by
 PostBuild), and the Mod Uploader's tags.txt if there is one.
 
 Run after building, close the game first if you want the folder to stay clean until you publish:
@@ -24,7 +24,7 @@ SAVE_DIR = (Path.home() / ".local/share/Steam/steamapps/compatdata/1811990/pfx/d
             / "Deadpan Games/Wildfrost/Archipelago")
 SETTINGS = SAVE_DIR / "connection.txt"
 REMOVE = ["survey.log", "content_dump.txt", "connection.txt.old", "connection.txt", "config.cfg"]
-EXPECTED = {"WildfrostArchipelago.dll", "Archipelago.MultiClient.Net.dll", "icon.png", "wildfrost.apworld", "Source",
+EXPECTED = {"WildfrostArchipelago.dll", "WildfrostZoomlin.MultiClient.Net.dll", "icon.png", "wildfrost_zoomlin.apworld", "Source",
             "NOTICE.md", "licenses"}
 # Written by the Mod Uploader mod: the Workshop tags, one per line.
 OPTIONAL = {"tags.txt"}

@@ -374,9 +374,9 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Shipped next to the mod DLL; the game's mod Bootstrap resolves it by name from the mod folder. -->
-    <Reference Include="Archipelago.MultiClient.Net">
-      <HintPath>lib/Archipelago.MultiClient.Net.dll</HintPath>
+    <!-- Shipped next to the mod DLL; the game's mod Bootstrap resolves it by name from the mod folder. Archipelago.MultiClient.Net under our own name, so another mod's copy can't be loaded instead (tools/RenameClientLib.cs). -->
+    <Reference Include="WildfrostZoomlin.MultiClient.Net">
+      <HintPath>lib/WildfrostZoomlin.MultiClient.Net.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <!-- MultiClient.Net is built against Newtonsoft 11, but we bind to the game's own 13.0 copy instead of shipping a second one. -->
@@ -419,7 +419,7 @@
     </None>
     <None Include="PostBuild.ps1" />
     <!-- The base game's content, for /generate (ExtensionMaker). -->
-    <EmbeddedResource Include="..\apworld\wildfrost\base.wildfrost.json">
+    <EmbeddedResource Include="..\apworld\wildfrost_zoomlin\base.wildfrost.json">
       <LogicalName>WildfrostArchipelago.base.wildfrost.json</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

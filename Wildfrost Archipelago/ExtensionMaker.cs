@@ -25,7 +25,7 @@ namespace WildfrostArchipelago
         public const string Usage = "/generate <mod GUID> [version] [name=...] [folder=...] [salt=N]\n" +
                                     "Used to write an external mod's extension file. Instructions available on GitHub: " +
                                     "github.com/martin-servold/WFM-Archipelago (EXTENSIONS.md).\n" +
-                                    "Install the file next to your wildfrost.apworld to use it for generation and Universal Tracker.";
+                                    "Install the file next to your wildfrost_zoomlin.apworld to use it for generation and Universal Tracker.";
 
         /// <summary>
         /// The mod's title as an extension name: only the letters, digits, spaces, '_', '.' and '-' the apworld
@@ -138,7 +138,7 @@ namespace WildfrostArchipelago
             foreach (var note in notes) client.Log("Note: " + note);
         }
 
-        /// <summary>The base game's file, built into this DLL from apworld/wildfrost/base.wildfrost.json.</summary>
+        /// <summary>The base game's file, built into this DLL from apworld/wildfrost_zoomlin/base.wildfrost.json.</summary>
         private static JObject BaseDoc()
         {
             using (var stream = typeof(ExtensionMaker).Assembly.GetManifestResourceStream("WildfrostArchipelago.base.wildfrost.json"))

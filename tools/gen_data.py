@@ -1,8 +1,8 @@
-"""Generate apworld/wildfrost/base.wildfrost.json from data/content_dump.txt (written in game by ContentDump.cs).
+"""Generate apworld/wildfrost_zoomlin/base.wildfrost.json from data/content_dump.txt (written in game by ContentDump.cs).
 
 The base game's content, in the same layout as a mod's extension file (PLAN.md §10; the user's call,
 2026-11-15: our own data is the example creators follow), plus what only the base game has (tribes,
-events, filler, traps, the storm bell item, "#2" and spare checks). It ships inside wildfrost.apworld,
+events, filler, traps, the storm bell item, "#2" and spare checks). It ships inside wildfrost_zoomlin.apworld,
 and data.py reads it.
 
 IDs are frozen: entries already in the existing file keep their ID, and new entries are appended
@@ -18,12 +18,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DUMP = ROOT / "data" / "content_dump.txt"
-OUT = ROOT / "apworld" / "wildfrost" / "base.wildfrost.json"
+OUT = ROOT / "apworld" / "wildfrost_zoomlin" / "base.wildfrost.json"
 # Written by hand in OUT, kept when it's regenerated.
 # "true_final": a challenge that is the True Final Boss fight itself (Sunbringer).
 HAND_FIELDS = ("region", "rule", "excluded", "true_final")
 # Before 2026-11-15 the tables were in data.py itself; read once for the IDs when switching over.
-OLD_PY = ROOT / "apworld" / "wildfrost" / "data.py"
+OLD_PY = ROOT / "apworld" / "wildfrost_zoomlin" / "data.py"
 
 AREA_OF_TIER = {0: 0, 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2, 7: 2, 8: 2}
 BOSS_TIERS = {2, 5, 7, 8}

@@ -58,7 +58,7 @@ CLASSIFICATION_BY_KIND = {
 
 
 class WildfrostItem(Item):
-    game = "Wildfrost"
+    game = "Wildfrost Zoomlin"
 
 
 def forward(world: WildfrostWorld) -> bool:

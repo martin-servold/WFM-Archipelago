@@ -1,3 +1,5 @@
+using System.Linq;
+using Deadpan.Enums.Engine.Components.Modding;
 using HarmonyLib;
 using UnityEngine;
 
@@ -21,11 +23,11 @@ namespace WildfrostArchipelago
         // Set while the popup re-runs Play, so the gate lets it through.
         private static bool passThrough;
 
-        private bool open, connecting;
+        private bool open, connecting, switchFailed;
         private int loginsAtConnect, closedFrame = -1;
         private MainMenu menu;
         private string server = "", slot = "", password = "";
-        private GUIStyle label, field, button;
+        private GUIStyle label, error, field, button;
 
         private void Awake() => instance = this;
 
@@ -42,7 +44,7 @@ namespace WildfrostArchipelago
             server = config.Server ?? "";
             slot = config.Slot ?? "";
             password = config.Password ?? "";
-            connecting = false;
+            connecting = switchFailed = false;
             open = true;
             GameInput.Block();
         }
@@ -125,7 +127,8 @@ namespace WildfrostArchipelago
             // Continue (on the slot that's loaded, with the same settings) is the default: Enter. While
             // disconnected, Connect is the default and Continue offline sits beside it, so a run isn't
             // played offline by accident (the user's call, 2026-11-02).
-            bool canContinue = ApMode.Active && Unchanged(client) && !connecting && ApMode.BlockedProfile == null;
+            bool canContinue = ApMode.Active && Unchanged(client) && !connecting && ApMode.BlockedProfile == null
+                               && !client.OtherApworldSlot;  // the loaded seed isn't the slot these settings name
             bool offline = canContinue && !client.Connected;
             var e = Event.current;
             if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
@@ -138,13 +141,28 @@ namespace WildfrostArchipelago
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
+                // White on a red strip: red text was hard to read on the see-through box (the user, 2026-12-31).
+                var strip = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+                strip.SetPixel(0, 0, new Color32(0xB0, 0x18, 0x18, 0xFF));
+                strip.Apply();
+                error = new GUIStyle(label)
+                {
+                    fontStyle = FontStyle.Bold,
+                    padding = new RectOffset(8, 8, 5, 5),
+                    normal = { textColor = Color.white, background = strip },
+                };
                 field = new GUIStyle(GUI.skin.textField) { fontSize = 18 };
                 button = new GUIStyle(GUI.skin.button) { fontSize = 18 };
             }
 
-            const float width = 640, height = 400;
+            var other = OtherMod.Installed;
+            bool offerOther = OtherMod.Switched || client.OtherApworldSlot && !client.Connected;
+            bool bothOn = other != null && other.HasLoaded;
+            float width = 640, height = 400 + (offerOther ? 120 : 0) + (bothOn ? 60 : 0);
             GUILayout.BeginArea(new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height), GUI.skin.box);
             GUILayout.Label("Connect to Archipelago", label);
+            if (bothOn)
+                GUILayout.Label($"\"{other.Title}\" is on too. Both mods change rewards and saves, so turn one of them off in the Mods screen.", label);
             GUILayout.Space(8);
             GUILayout.Label("Server (host:port)", label);
             server = GUILayout.TextField(server, field);
@@ -160,10 +178,11 @@ namespace WildfrostArchipelago
                 ? "Connected, loading this seed's profile..."
                 : offline
                 ? "Offline. Playing on keeps your progress on this computer: checks are sent and items arrive when you reconnect."
-                : ApMode.Active && Unchanged(client)
+                : canContinue
                 ? $"{client.Status}. Enter or Continue to play; change the settings and Connect for another room."
                 : client.Status;
-            GUILayout.Label(status, label);
+            GUILayout.Label(status, client.LoginFailed && !canContinue ? error : label);
+            if (offerOther) OtherModOffer(other);
 
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
@@ -192,6 +211,25 @@ namespace WildfrostArchipelago
             GUILayout.EndArea();
         }
 
+        // A slot of the other Wildfrost apworld: its own mod plays it (the user's call, 2026-12-31).
+        private void OtherModOffer(WildfrostMod other)
+        {
+            if (other == null)
+            {
+                GUILayout.Label("It needs the other Wildfrost Archipelago mod. If you're trying to connect to a Wildfrost Zoomlin slot, please double check the server and slot name are correct.", label);
+                if (GUILayout.Button("Open the other mod's Workshop page", button)) Application.OpenURL(OtherMod.WorkshopPage);
+                return;
+            }
+            if (OtherMod.Switched)
+            {
+                GUILayout.Label($"Switched to \"{other.Title}\". Close the game and start it again to use it.", label);
+                return;
+            }
+            GUILayout.Label($"It needs \"{other.Title}\", which you have installed. If you're trying to connect to a Wildfrost Zoomlin slot, please double check the server and slot name are correct.", label);
+            if (GUILayout.Button($"Switch to {other.Title}", button)) switchFailed = !OtherMod.Switch(other);
+            if (switchFailed) GUILayout.Label("Couldn't switch. Use the Mods screen instead, then restart the game.", label);
+        }
+
         [HarmonyPatch(typeof(MainMenu), nameof(MainMenu.Play))]
         private static class PlayGate
         {
@@ -206,6 +244,52 @@ namespace WildfrostArchipelago
                 if (!IsOpen) instance.Show(__instance);
                 return false;
             }
+        }
+    }
+
+    /// <summary>
+    /// The other Wildfrost Archipelago mod (MWeinhold1/Wildfrost_Archipelago), whose apworld uses the plain
+    /// "Wildfrost" name. Offered when a slot turns out to be its apworld's (the user's idea, 2026-12-31).
+    /// </summary>
+    internal static class OtherMod
+    {
+        private const string Guid = "mweinhold.wildfrost.archipelago";
+        public const string WorkshopPage = "https://steamcommunity.com/sharedfiles/filedetails/?id=3866574799";
+
+        /// <summary>The mod if the game found it at startup, on or off; null otherwise.</summary>
+        public static WildfrostMod Installed => Bootstrap.Mods.FirstOrDefault(m => m != null && m.GUID == Guid);
+
+        /// <summary>
+        /// Whether the saved list of enabled mods has the other mod on and this one off, for the next start.
+        /// Kept by SetLastMods' patch (LastModsToOwnProfile), so turning any mod on or off in the Mods screen,
+        /// which saves the list as loaded now, takes the popup's "Switched" back too.
+        /// </summary>
+        public static bool Switched { get; private set; }
+
+        public static void ModsSaved(WildfrostMod[] enabled) =>
+            Switched = enabled != null && enabled.Any(m => m?.GUID == Guid) && !enabled.Contains(ArchipelagoMod.Instance);
+
+        /// <summary>
+        /// Saves the enabled mods with this one off and the other on, which the game loads at the next start.
+        /// Not swapped live: the other mod asks for a restart after enabling it. The player closes the game
+        /// (the user's call, 2026-12-31: not closed for them).
+        /// </summary>
+        public static bool Switch(WildfrostMod other)
+        {
+            try
+            {
+                var enabled = Bootstrap.Mods.Where(m => m != null && m != ArchipelagoMod.Instance && (m.HasLoaded || m == other)).ToArray();
+                // The game's own save of the list; on a seed's profile, LastModsToOwnProfile copies it to the player's.
+                AccessTools.Method(typeof(WildfrostMod), "SetLastMods").Invoke(null, new object[] { enabled });
+                Debug.Log(ArchipelagoMod.LogPrefix + "Switched to " + other.GUID + "; mods on at the next start: "
+                          + string.Join(", ", enabled.Select(m => m.GUID)));
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError(ArchipelagoMod.LogPrefix + "Switching mods failed: " + e);
+                return false;
+            }
+            return true;
         }
     }
 

@@ -109,7 +109,7 @@ def drawn_weights(world: WildfrostWorld, tribe: str, kind: str) -> dict[str, Fra
 
 
 @dataclasses.dataclass()
-class DrawnCount(Rule["WildfrostWorld"], game="Wildfrost"):
+class DrawnCount(Rule["WildfrostWorld"], game="Wildfrost Zoomlin"):
     # Reviewed by maintainer 2026-12-02
     """
     At least `count` packs' worth of a kind for a tribe's runs (drawn_weights): for a tribe whose pools reuse other
