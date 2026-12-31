@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.1 (unreleased)
+## 0.5.1 (2026-12-31)
 
 **The apworld is now called Wildfrost Zoomlin**, since another Wildfrost apworld uses the plain name and Archipelago can't load two worlds with the same one. The game plays the same.
 

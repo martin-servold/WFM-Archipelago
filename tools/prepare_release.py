@@ -11,6 +11,9 @@ removal so they can be re-entered. What stays: the mod DLL, the client library, 
 wildfrost_zoomlin.apworld, NOTICE.md with the licenses folder and the Source mirror (all put there by
 PostBuild), and the Mod Uploader's tags.txt if there is one.
 
+It also writes desc.txt from "Steam Workshop Page.txt": the Mod Uploader mod uses that file as the Workshop page's
+text. Without it (or with the game's own publish button) each upload replaces the page with the mod's one-line Description.
+
 Run after building, close the game first if you want the folder to stay clean until you publish:
     python3 -I tools/prepare_release.py
 """
@@ -25,7 +28,10 @@ SAVE_DIR = (Path.home() / ".local/share/Steam/steamapps/compatdata/1811990/pfx/d
 SETTINGS = SAVE_DIR / "connection.txt"
 REMOVE = ["survey.log", "content_dump.txt", "connection.txt.old", "connection.txt", "config.cfg"]
 EXPECTED = {"WildfrostArchipelago.dll", "WildfrostZoomlin.MultiClient.Net.dll", "icon.png", "wildfrost_zoomlin.apworld", "Source",
-            "NOTICE.md", "licenses"}
+            "NOTICE.md", "licenses", "desc.txt"}
+# The Workshop page's text, and the most Steam takes (k_cchPublishedDocumentDescriptionMax, with its closing null).
+PAGE = Path(__file__).resolve().parent.parent / "Steam Workshop Page.txt"
+PAGE_LIMIT = 8000
 # Written by the Mod Uploader mod: the Workshop tags, one per line.
 OPTIONAL = {"tags.txt"}
 
@@ -33,6 +39,10 @@ OPTIONAL = {"tags.txt"}
 def main() -> int:
     if not MOD_DIR.is_dir():
         sys.exit(f"No mod folder at {MOD_DIR}")
+    # Checked before anything is removed.
+    page = PAGE.read_text(encoding="utf-8").encode("utf-8")
+    if len(page) >= PAGE_LIMIT:
+        sys.exit(f"{PAGE.name} is {len(page)} bytes; Steam takes under {PAGE_LIMIT}")
 
     config = MOD_DIR / "config.cfg"
     if config.exists():
@@ -50,6 +60,9 @@ def main() -> int:
         if path.exists():
             path.unlink()
             print("removed", name)
+
+    (MOD_DIR / "desc.txt").write_bytes(page)
+    print(f"wrote desc.txt, the Workshop page's text ({len(page)} of {PAGE_LIMIT} bytes)")
 
     # The offline check queue (one file per AP profile). Empty once everything was sent.
     pending = MOD_DIR / "pending"
