@@ -16,7 +16,7 @@ Copyright (c) 2022 Hussein Farran, Jarno Westhof. See
 
 `Wildfrost Archipelago/icon.png` combines two works that are not this project's:
 
-- The Noomlin, artwork from Wildfrost, © Deadpan Games. It is used here as fan content and is not covered by this
+- The Zoomlin, artwork from Wildfrost, © Deadpan Games. It is used here as fan content and is not covered by this
   project's CC0 dedication.
 - The Archipelago logo, from [Archipelago](https://github.com/ArchipelagoMW/Archipelago) (`data/icon.png`), under the
   MIT License. See [`licenses/Archipelago.txt`](licenses/Archipelago.txt).

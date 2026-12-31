@@ -1,4 +1,4 @@
-# Wildfrost Archipelago
+# Wildfrost Archipelago: Zoomlin
 
 Connects [Wildfrost](https://store.steampowered.com/app/1811990/Wildfrost/) to an [Archipelago](https://archipelago.gg)
 multiworld randomizer. Your unlocks (cards, companions, charms, pets, tribes, storm bells and the miner's events) are
@@ -10,7 +10,7 @@ Your normal save is never touched: each seed plays on a save profile of its own.
 In Archipelago the game is called **Wildfrost Zoomlin**, to tell it apart from another Wildfrost apworld. (Zoomlin is
 one of the card keywords.) Up to 0.5.0 it was plain "Wildfrost"; seeds made then still work with the current mod.
 
-**Steam Workshop:** [Wildfrost Archipelago](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900)
+**Steam Workshop:** [Wildfrost Archipelago: Zoomlin](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900)
 
 ## What you need
 
@@ -133,4 +133,4 @@ content dump the mod writes with `debug=true`. The dump comes from the game and 
 ## License
 
 This project's own code and docs are [CC0 1.0](LICENSE). The bundled Archipelago.MultiClient.Net library and the
-icon's artwork (Wildfrost's Noomlin and the Archipelago logo) keep their own terms: see [NOTICE.md](NOTICE.md).
+icon's artwork (Wildfrost's Zoomlin and the Archipelago logo) keep their own terms: see [NOTICE.md](NOTICE.md).

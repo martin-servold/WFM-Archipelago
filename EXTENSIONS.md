@@ -56,7 +56,7 @@ These are extension files shared by the creators of their mods. Some are built i
 
 Skip this if the mod's file is in the list above, or its author ships one.
 
-1. Enable the Archipelago mod and the mod you want (with any mods it depends on), then **close the game and start it
+1. Enable the Wildfrost Archipelago: Zoomlin mod and the mod you want (with any mods it depends on), then **close the game and start it
    again**. A mod enabled from the Mods screen in a running game sometimes doesn't finish loading, so it's best to
    have both loaded when the game starts.
 2. On the main menu, press **Enter** to open the Archipelago mod's log input (top left overlay element), and type `/generate`. It

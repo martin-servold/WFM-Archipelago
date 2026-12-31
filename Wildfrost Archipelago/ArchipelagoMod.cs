@@ -12,7 +12,7 @@ namespace WildfrostArchipelago
 
         public override string GUID => "fuko.wildfrost.archipelago";
         public override string[] Depends => new string[] { };
-        public override string Title => "Archipelago";
+        public override string Title => "Wildfrost Archipelago: Zoomlin";
         public override string Description => "Connects Wildfrost to an Archipelago multiworld randomizer server.";
 
         internal const string LogPrefix = "Archipelago: ";

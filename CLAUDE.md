@@ -37,7 +37,7 @@ The client only applies AP rules while this slot's own profile, `Archipelago_<sl
 - `apworld/wildfrost_zoomlin/` is symlinked to `../Archipelago/worlds/wildfrost_zoomlin`. Run the tests from `../Archipelago` with `.venv/bin/python -m pytest -p no:cacheprovider worlds/wildfrost_zoomlin` (and `test/general` for AP's cross-world checks).
 - Package with Archipelago's own builder (it adds the `version`/`compatible_version` manifest fields; never write those by hand), then copy the result to `dist/`:
   ```
-  cd ../Archipelago && .venv/bin/python Launcher.py "Build APWorlds" -- --skip_open_folder Wildfrost
+  cd ../Archipelago && .venv/bin/python Launcher.py "Build APWorlds" -- --skip_open_folder "Wildfrost Zoomlin"
   cp build/apworlds/wildfrost_zoomlin.apworld ../WFM-Archipelago/dist/
   ```
   Versions are `final.apworld.mod` (the user's scheme): the first number marks final releases, the second is the apworld version and the third a non-breaking mod update. Bump `world_version` in `apworld/wildfrost_zoomlin/archipelago.json` only when the apworld changes, and keep the client's first two numbers equal to it (client 0.2.1 goes with apworld 0.2.0). Minor fixes to both can share a third-number bump instead (0.4.1 for both; the user's call, 2026-11-13).

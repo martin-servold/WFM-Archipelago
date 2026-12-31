@@ -1,4 +1,4 @@
-[h1]Wildfrost Archipelago[/h1]
+[h1]Wildfrost Archipelago: Zoomlin[/h1]
 Current Version 0.5.1
 Connects Wildfrost to an [url=https://archipelago.gg]Archipelago[/url] multiworld randomizer. Your unlocks (cards, companions, charms, pets, tribes, storm bells and the miner's events) are shuffled into a multiworld with other games. Winning battles, beating bosses and completing challenges sends items to other players, and theirs send items to you.
 

@@ -9,6 +9,7 @@
 - **Seeds made with 0.5.0 and earlier still work** with this version of the mod. Universal Tracker needs the old `wildfrost.apworld` for them.
 - Extension files (`<Mod>.wildfrost.json`) keep their name and work as they are.
 - **Slots from the other Wildfrost apworld:** the connect popup says so, and offers to switch to its mod if it's installed (or opens its Workshop page). It also warns when both mods are on.
+- **The mod is now called Wildfrost Archipelago: Zoomlin** in the Mods screen and on the Workshop, with a Zoomlin icon.
 
 **Fixes**
 
