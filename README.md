@@ -7,8 +7,8 @@ other players, and theirs send items to you.
 
 Your normal save is never touched: each seed plays on a save profile of its own.
 
-In Archipelago the game is called **Wildfrost Zoomlin**, to tell it apart from another Wildfrost apworld. (Zoomlin is
-one of the card keywords.) Up to 0.5.0 it was plain "Wildfrost"; seeds made then still work with the current mod.
+In Archipelago the game is called **Wildfrost Zoomlin**, to tell it apart from another Wildfrost apworld. 
+Up to 0.5.0 it was plain "Wildfrost"; seeds made before 0.5.1 still work with the current client mod.
 
 **Steam Workshop:** [Wildfrost Archipelago: Zoomlin](https://steamcommunity.com/sharedfiles/filedetails/?id=3831295900)
 
