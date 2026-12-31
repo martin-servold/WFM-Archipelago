@@ -1,9 +1,11 @@
-# Wildfrost
+# Wildfrost Zoomlin
 
 ## Where is the options page?
 
-The [player options page for this game](../player-options) contains all the options you need to configure and export a
-config file.
+Wildfrost Zoomlin is a custom world, so it has no options page on archipelago.gg. Install `wildfrost_zoomlin.apworld`
+(from the [latest release](https://github.com/martin-servold/WFM-Archipelago/releases/latest) or the mod's folder),
+restart the Archipelago Launcher, open **Options Creator** and pick Wildfrost Zoomlin. Set your slot name and options,
+then use **Export Options** to save the file.
 
 ## What does randomization do to this game?
 
